@@ -124,6 +124,10 @@ the current program. The gallery uses synthetic data and runs offline. **Replay 
 in as OpenUI statements arrive. Click a generated button to try the follow-up
 draft.
 
+![Sales Dashboard in OpenUI Demos for macOS, showing revenue KPIs, revenue trends, channel mix, and best sellers](docs/images/sales-dashboard.png)
+
+![F1 Dashboard in OpenUI Demos for macOS, showing race metrics, final-stint lap times, classifications, and tire strategy](docs/images/f1-dashboard.png)
+
 The gallery takes inspiration from the [OpenUI Sales Dashboard](https://www.openui.com/demo/sales-dashboard)
 and [F1 Dashboard](https://www.openui.com/demo/f1-dashboard). Parser and renderer
 code originated in [Fritz](https://github.com/rel-me/fritz/pull/235). The package
