@@ -14,6 +14,7 @@ indirect enum OpenUIComponent {
     case disclosure(String, [Child])
     case button(Button)
     case form(String, [Field], Button)
+    case field(Field)
 
     struct Child: Identifiable {
         let id: Int
@@ -38,6 +39,7 @@ indirect enum OpenUIComponent {
     struct Field {
         let label: String
         let initialValue: String
+        let binding: String?
     }
 
     struct Button {
@@ -48,10 +50,17 @@ indirect enum OpenUIComponent {
     enum Action {
         case followUp(String)
         case openURL(URL)
+        case program(OpenUIProgram.Expression)
     }
 
     init?(_ expression: OpenUIProgram.Expression) {
-        guard case .call(let name, let args) = expression else { return nil }
+        guard case .call(let name, let args) = expression else {
+            switch expression {
+            case .text, .number, .bool: self = .text(expression.display)
+            default: return nil
+            }
+            return
+        }
         switch name {
         case "Stack", "Grid":
             guard let children = args.first?.children, !children.isEmpty else { return nil }
@@ -70,7 +79,6 @@ indirect enum OpenUIComponent {
             guard let columns = args.first?.labels, (1...8).contains(columns.count),
                   let rows = args.dropFirst().first?.items else { return nil }
             let cells = rows.prefix(50).compactMap { $0.strings }.filter { $0.count == columns.count }
-            guard !cells.isEmpty else { return nil }
             self = .table(columns, cells)
         case "BarChart", "DonutChart":
             guard let title = args.first?.label, let values = args.dropFirst().first?.items else { return nil }
@@ -98,6 +106,9 @@ indirect enum OpenUIComponent {
         case "Button":
             guard let button = Self.button(expression) else { return nil }
             self = .button(button)
+        case "Field":
+            guard let field = Self.field(expression) else { return nil }
+            self = .field(field)
         case "Form":
             guard let form = Self.form(args) else { return nil }
             self = form
@@ -131,31 +142,48 @@ indirect enum OpenUIComponent {
             button = Self.button(last)
             fields = fields.dropLast()
         }
-        guard let button, case .followUp = button.action, (1...12).contains(fields.count) else { return nil }
+        guard let button, (1...12).contains(fields.count) else { return nil }
 
-        let inputs: [Field] = fields.compactMap {
-            guard case .call("Field", let args) = $0, let label = args.first?.label else { return nil }
-            return Field(label: label, initialValue: args.dropFirst().first?.string ?? "")
-        }
+        let inputs = fields.compactMap(Self.field)
         guard inputs.count == fields.count else { return nil }
         return .form(title, inputs, button)
     }
 
+    private static func field(_ expression: OpenUIProgram.Expression) -> Field? {
+        guard case .call("Field", let args) = expression, let label = args.first?.label else { return nil }
+        let value = args.dropFirst().first
+        if case .binding(let name, let initial) = value {
+            return Field(label: label, initialValue: initial.display, binding: name)
+        }
+        return Field(label: label, initialValue: value?.string ?? "", binding: nil)
+    }
+
     private static func button(_ expression: OpenUIProgram.Expression) -> Button? {
         guard case .call("Button", let args) = expression, let label = args.first?.label,
-              case .call(let name, let params) = args.dropFirst().first,
-              params.count == 1, let value = params.first?.label else { return nil }
+              let action = args.dropFirst().first, case .call(let name, let params) = action else { return nil }
         switch name {
         case "@ToAssistant":
-            return Button(label: label, action: .followUp(value))
+            if params.count == 1, let message = params[0].label {
+                return Button(label: label, action: .followUp(message))
+            }
         case "@OpenUrl":
-            guard let url = URL(string: value), let scheme = url.scheme?.lowercased(),
-                  ["https", "http"].contains(scheme), url.host?.isEmpty == false,
-                  url.user == nil, url.password == nil else { return nil }
-            return Button(label: label, action: .openURL(url))
+            if params.count == 1, case .text(let value) = params[0] {
+                guard let url = webURL(value) else { return nil }
+                return Button(label: label, action: .openURL(url))
+            }
+        case "@Set", "@Reset", "@Run", "Action", "@Action":
+            break
         default:
             return nil
         }
+        return Button(label: label, action: .program(action))
+    }
+
+    static func webURL(_ value: String) -> URL? {
+        guard let url = URL(string: value), let scheme = url.scheme?.lowercased(),
+              ["https", "http"].contains(scheme), url.host?.isEmpty == false,
+              url.user == nil, url.password == nil else { return nil }
+        return url
     }
 }
 
