@@ -116,19 +116,30 @@ component signatures and actions this package exposes.
 
 ## Native demo gallery
 
-Run `swift run OpenUIDemos` on macOS. **Sales Dashboard** shows revenue KPIs,
-a comparative trend, channel mix, and top products. **F1 Dashboard** shows race
-metrics, final-stint lap times, classifications, and strategy. **Ticket Tracker**
-filters live results, creates tickets, and patches a ticket-count metric into
-the current program. The gallery uses synthetic data and runs offline. **Replay stream** shows how controls fill
-in as OpenUI statements arrive. Click a generated button to try the follow-up
-draft.
+Run `swift run OpenUIDemos` on macOS. Each demo uses reactive state to drive
+async queries and passes form values to a mutation. The per-demo toolbar edit
+applies a preset OpenUI patch. Undo it to restore the layout while keeping the
+current filter and saved data.
+
+| Demo | Try it | Layout edit |
+| --- | --- | --- |
+| **Sales Dashboard** | Switch half-years to reload revenue, charts and best sellers. Save a revenue target for the selected period. | Add a revenue-versus-target comparison. |
+| **F1 Dashboard** | Switch between Silverstone and Spa. Save a strategy note for the selected race. | Add a chart of the final-stint pace gap. |
+| **Ticket Tracker** | Filter open tickets, search by title, and add a ticket. | Add a count of the current results. |
+| **Trip Planner** | Switch itinerary days and add a stop with an estimated cost. | Add the daily budget and stop count. |
+
+**Show OpenUI source** reveals the current program and the last patch.
+**Replay stream** rebuilds the initial program line by line with the same
+demo data, including changes saved during the current visit. The tools use
+in-memory fixtures and run offline. Selecting another demo resets that visit's
+state.
 
 ![Sales Dashboard in OpenUI Demos for macOS, showing revenue KPIs, revenue trends, channel mix, and best sellers](docs/images/sales-dashboard.png)
 
 ![F1 Dashboard in OpenUI Demos for macOS, showing race metrics, final-stint lap times, classifications, and tire strategy](docs/images/f1-dashboard.png)
 
 The gallery takes inspiration from the [OpenUI Sales Dashboard](https://www.openui.com/demo/sales-dashboard)
-and [F1 Dashboard](https://www.openui.com/demo/f1-dashboard). Parser and renderer
+[F1 Dashboard](https://www.openui.com/demo/f1-dashboard), and
+[Trip Planner](https://www.openui.com/demo/trip-planner/planner). Parser and renderer
 code originated in [Fritz](https://github.com/rel-me/fritz/pull/235). The package
 is licensed under AGPL-3.0.

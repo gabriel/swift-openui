@@ -1,62 +1,63 @@
+import Foundation
 import OpenUI
-import SwiftUI
 
-struct TicketDemo: View {
-    @State private var session: OpenUISession?
-    @State private var showsCount = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if let session {
-                Button(showsCount ? "Remove ticket count" : "Show ticket count") {
-                    let patch = showsCount ? """
-                        root = Stack([title, filter, form, status, table])
-                        count = null
-                        """ : """
-                        root = Stack([title, count, filter, form, status, table])
-                        count = Metric("Visible tickets", "" + @Count(tickets.rows), "Filter: " + $filter)
-                        """
-                    if session.applyPatch(patch) { showsCount.toggle() }
-                }
-                OpenUIProgramView(session)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .onAppear {
-            guard session == nil else { return }
+enum TicketDemo {
+    static let scenario = DemoScenario(
+        program: """
+        root = Stack([title, filters, search, table, form, feedback])
+        $filter = "All"
+        $search = ""
+        $title = ""
+        title = Heading("Support tickets · " + $filter)
+        filters = Grid([Button("All tickets", @Set($filter, "All")), Button("Open tickets", @Set($filter, "Open")), Button("Clear filters", @Reset($filter, $search))])
+        search = Field("Search by title", $search)
+        tickets = Query("list_tickets", {filter: $filter, search: $search}, {rows: []})
+        rows = @Each(tickets.rows, "ticket", [ticket.title, ticket.status])
+        table = Table(["Title", "Status"], rows)
+        create = Mutation("create_ticket", {title: $title})
+        form = Form("New ticket", [Field("Title", $title)], Button("Add ticket", Action([@Run(create), @Run(tickets), @Reset($title)])))
+        feedback = create.status == "error" ? TextContent(create.error) : create.status == "success" ? TextContent("Added: " + create.data.title) : null
+        """,
+        editTitle: "Add visible ticket count",
+        patch: """
+        root = Stack([title, filters, search, count, table, form, feedback])
+        count = Metric("Visible tickets", "" + @Count(tickets.rows), "Filter: " + $filter)
+        """,
+        undoPatch: """
+        root = Stack([title, filters, search, table, form, feedback])
+        count = null
+        """,
+        makeTools: {
             let store = TicketStore()
-            session = OpenUISession(Demo.tickets.program, tools: OpenUITools(
-                queries: ["list_tickets": { args in await store.list(args["filter"]) }],
+            return OpenUITools(
+                queries: ["list_tickets": { args in await store.list(args) }],
                 mutations: ["create_ticket": { args in try await store.create(args["title"]) }]
-            ))
+            )
         }
-    }
+    )
 }
 
 private actor TicketStore {
-    private var tickets: [(title: String, status: String)] = [
-        ("Confirm mobile layout", "Open"),
-        ("Review monthly totals", "Closed"),
+    private var tickets = [
+        (title: "Confirm mobile layout", status: "Open"),
+        (title: "Review monthly totals", status: "Closed"),
+        (title: "Refresh the help center guide", status: "Open"),
     ]
 
-    func list(_ filter: OpenUIValue?) -> OpenUIValue {
+    func list(_ args: [String: OpenUIValue]) -> OpenUIValue {
+        let openOnly = args["filter"] == .string("Open")
+        let search = args["search"]?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let rows: [OpenUIValue] = tickets
-            .filter { filter != .string("open") || $0.status == "Open" }
+            .filter { (!openOnly || $0.status == "Open") && (search.isEmpty || $0.title.localizedCaseInsensitiveContains(search)) }
             .map { .object(["title": .string($0.title), "status": .string($0.status)]) }
         return .object(["rows": .array(rows)])
     }
 
     func create(_ value: OpenUIValue?) throws -> OpenUIValue {
-        guard case .string(let input) = value else { throw TicketError.missingTitle }
-        let title = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { throw TicketError.missingTitle }
+        guard let title = value?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty else {
+            throw DemoInputError.invalid("Enter a title for the new ticket.")
+        }
         tickets.append((title, "Open"))
         return .object(["title": .string(title)])
-    }
-
-    private enum TicketError: LocalizedError {
-        case missingTitle
-
-        var errorDescription: String? { "Enter a title for the new ticket." }
     }
 }

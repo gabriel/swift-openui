@@ -14,13 +14,6 @@ struct OpenUIDemosApp: App {
 
 private struct DemoGallery: View {
     @State private var selection: Demo? = .sales
-    @State private var response = Demo.sales.program
-    @State private var isStreaming = false
-    @State private var replayID = UUID()
-    @State private var draft = ""
-    @Environment(\.openURL) private var openURL
-
-    private var demo: Demo { selection ?? .sales }
 
     var body: some View {
         NavigationSplitView {
@@ -31,64 +24,120 @@ private struct DemoGallery: View {
             .navigationTitle("OpenUI Demos")
             .navigationSplitViewColumnWidth(min: 160, ideal: 188)
         } detail: {
-            ScrollView {
-                Group {
-                    if demo == .tickets {
-                        TicketDemo()
-                    } else {
-                        OpenUIResponseView(response, format: .program, isStreaming: isStreaming, onAction: handle)
-                            .id(demo)
-                    }
-                }
-                .padding(24)
-                .frame(maxWidth: 1040)
-                .frame(maxWidth: .infinity)
-            }
-            .navigationTitle(demo.rawValue)
-            .safeAreaInset(edge: .bottom) {
-                if !draft.isEmpty {
-                    TextField("Follow-up draft", text: $draft)
-                        .textFieldStyle(.roundedBorder)
-                        .padding(14)
-                        .background(.bar)
-                }
-            }
-            .toolbar {
-                if demo != .tickets {
-                    Button("Replay stream", systemImage: "play.circle") {
-                        response = ""
-                        isStreaming = true
-                        replayID = UUID()
-                    }
-                    .disabled(isStreaming)
-                }
-            }
-            .tint(demo.tint)
+            let demo = selection ?? .sales
+            DemoPage(demo: demo)
+                .id(demo)
+                .navigationTitle(demo.rawValue)
+                .tint(demo.tint)
         }
-        .onChange(of: selection) {
-            response = demo.program
-            isStreaming = false
-            draft = ""
-            replayID = UUID()
+    }
+}
+
+private struct DemoPage: View {
+    let demo: Demo
+
+    @State private var session: OpenUISession?
+    @State private var isEdited = false
+    @State private var showsSource = false
+    @State private var lastPatch: String?
+    @State private var editError = false
+    @State private var replayID: UUID?
+    @State private var draft = ""
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if let session {
+                    OpenUIProgramView(session, onAction: handle)
+                    if showsSource {
+                        if let lastPatch { codeSection("Last patch", source: lastPatch) }
+                        codeSection("Current OpenUI program", source: session.source)
+                    }
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: 1040)
+            .frame(maxWidth: .infinity, alignment: .center)
+        }
+        .safeAreaInset(edge: .bottom) {
+            if !draft.isEmpty {
+                TextField("Follow-up draft", text: $draft)
+                    .textFieldStyle(.roundedBorder)
+                    .padding(14)
+                    .background(.bar)
+            }
+        }
+        .toolbar {
+            Button(isEdited ? "Undo layout edit" : demo.scenario.editTitle,
+                   systemImage: isEdited ? "arrow.uturn.backward" : "rectangle.badge.plus") {
+                applyEdit()
+            }
+            .disabled(session == nil || session?.isStreaming == true)
+
+            Button("Replay stream", systemImage: "play.circle") { startReplay() }
+                .disabled(session == nil || session?.isStreaming == true)
+
+            Toggle("Show OpenUI source", systemImage: "chevron.left.forwardslash.chevron", isOn: $showsSource)
+        }
+        .alert("The layout edit could not be applied", isPresented: $editError) {
+            Button("OK", role: .cancel) {}
+        }
+        .task {
+            guard session == nil else { return }
+            let scenario = demo.scenario
+            session = OpenUISession(scenario.program, tools: scenario.makeTools())
         }
         .task(id: replayID) {
-            guard isStreaming else { return }
-            for line in demo.program.split(separator: "\n", omittingEmptySubsequences: false) {
-                do { try await Task.sleep(for: .milliseconds(120)) }
+            guard replayID != nil, let session else { return }
+            var source = ""
+            for line in demo.scenario.program.split(separator: "\n", omittingEmptySubsequences: false) {
+                do { try await Task.sleep(for: .milliseconds(65)) }
                 catch { return }
-                response.append(contentsOf: line)
-                response.append("\n")
+                source += line + "\n"
+                session.updateProgram(source, isStreaming: true)
             }
-            isStreaming = false
+            session.updateProgram(source, isStreaming: false)
         }
+    }
+
+    private func codeSection(_ title: String, source: String) -> some View {
+        GroupBox(title) {
+            ScrollView(.horizontal) {
+                Text(verbatim: source)
+                    .font(.system(.caption, design: .monospaced))
+                    .textSelection(.enabled)
+                    .padding(.vertical, 4)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func startReplay() {
+        guard let session else { return }
+        session.replaceProgram("", isStreaming: true)
+        isEdited = false
+        lastPatch = nil
+        draft = ""
+        replayID = UUID()
+    }
+
+    private func applyEdit() {
+        guard let session else { return }
+        let scenario = demo.scenario
+        let patch = isEdited ? scenario.undoPatch : scenario.patch
+        guard session.applyPatch(patch) else {
+            editError = true
+            return
+        }
+        lastPatch = patch
+        isEdited.toggle()
     }
 
     private func handle(_ action: OpenUIAction) {
         switch action {
-        case .followUp(let message, _, _):
-            draft = message
-        case .openURL(let url):
-            openURL(url)
+        case .followUp(let message, _, _): draft = message
+        case .openURL(let url): openURL(url)
         }
     }
 }
