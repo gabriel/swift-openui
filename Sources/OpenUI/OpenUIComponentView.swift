@@ -5,6 +5,7 @@ struct OpenUIComponentView: View {
     let component: OpenUIComponent
     let allowsActions: Bool
     let isDecorative: Bool
+    let session: OpenUISession
     let onAction: (OpenUIAction) -> Void
     @Environment(\.openUIChartMinHeight) private var chartMinHeight
 
@@ -149,7 +150,10 @@ struct OpenUIComponentView: View {
             actionControl(button)
         case .form(let title, let fields, let submit):
             OpenUIForm(title: title, fields: fields, submit: submit,
-                       allowsActions: allowsActions && !isDecorative, onAction: onAction)
+                       allowsActions: allowsActions && !isDecorative, session: session, onAction: onAction)
+        case .field(let field):
+            OpenUIStandaloneField(field: field, session: session)
+                .disabled(!allowsActions || isDecorative)
         }
     }
 
@@ -166,7 +170,7 @@ struct OpenUIComponentView: View {
 
     private func childView(_ child: OpenUIComponent.Child) -> some View {
         OpenUIComponentView(component: child.component, allowsActions: allowsActions,
-                            isDecorative: isDecorative, onAction: onAction)
+                            isDecorative: isDecorative, session: session, onAction: onAction)
     }
 
     @ViewBuilder
@@ -190,15 +194,15 @@ struct OpenUIComponentView: View {
     private func actionControl(_ button: OpenUIComponent.Button) -> some View {
         Group {
             switch button.action {
-            case .followUp(let message):
+            case .followUp, .program:
                 Button {
-                    onAction(.followUp(message: message, fields: []))
+                    Task { await session.perform(button.action, onAction: onAction) }
                 } label: {
                     Text(button.label)
                 }
             case .openURL(let url):
                 Button {
-                    onAction(.openURL(url))
+                    Task { await session.perform(button.action, onAction: onAction) }
                 } label: {
                     Label(button.label, systemImage: "arrow.up.right")
                 }
@@ -215,6 +219,7 @@ private struct OpenUIForm: View {
     let fields: [OpenUIComponent.Field]
     let submit: OpenUIComponent.Button
     let allowsActions: Bool
+    let session: OpenUISession
     let onAction: (OpenUIAction) -> Void
     @State private var edits: [Int: String] = [:]
 
@@ -228,7 +233,7 @@ private struct OpenUIForm: View {
                             Text(field.label).accessibilityHidden(true)
                             TextField(text: Binding(
                                 get: { value(at: index) },
-                                set: { edits[index] = $0 }
+                                set: { setValue($0, at: index) }
                             )) {
                                 Text(field.label)
                             }
@@ -238,11 +243,13 @@ private struct OpenUIForm: View {
                     }
                 }
                 Button {
-                    guard case .followUp(let message) = submit.action else { return }
-                    let values = fields.indices.map { index in
-                        OpenUIFieldValue(label: fields[index].label, value: value(at: index))
+                    Task {
+                        await session.perform(submit.action, fields: {
+                            fields.indices.map { index in
+                                OpenUIFieldValue(label: fields[index].label, value: value(at: index))
+                            }
+                        }, onAction: onAction)
                     }
-                    onAction(.followUp(message: message, fields: values))
                 } label: {
                     Text(submit.label)
                 }
@@ -255,7 +262,37 @@ private struct OpenUIForm: View {
     }
 
     private func value(at index: Int) -> String {
-        edits[index] ?? fields[index].initialValue
+        let field = fields[index]
+        if let name = field.binding { return session.bindingText(for: name) }
+        return edits[index] ?? field.initialValue
+    }
+
+    private func setValue(_ value: String, at index: Int) {
+        if let name = fields[index].binding {
+            session.setValue(.string(value), for: name)
+        } else {
+            edits[index] = value
+        }
+    }
+}
+
+private struct OpenUIStandaloneField: View {
+    let field: OpenUIComponent.Field
+    let session: OpenUISession
+    @State private var edit: String?
+
+    var body: some View {
+        TextField(field.label, text: Binding(
+            get: {
+                if let name = field.binding { return session.bindingText(for: name) }
+                return edit ?? field.initialValue
+            },
+            set: {
+                if let name = field.binding { session.setValue(.string($0), for: name) }
+                else { edit = $0 }
+            }
+        ))
+        .textFieldStyle(.roundedBorder)
     }
 }
 

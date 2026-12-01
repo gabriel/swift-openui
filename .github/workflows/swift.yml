@@ -1,0 +1,18 @@
+name: Swift
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: macOS tests and iOS build
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6
+      - run: swift test
+      - run: xcodebuild -scheme OpenUI -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

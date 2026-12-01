@@ -31,7 +31,7 @@ struct GeneratedReply: View {
     var body: some View {
         OpenUIResponseView(response, isStreaming: isStreaming) { action in
             switch action {
-            case .followUp(let message, let fields):
+            case .followUp(let message, let fields, _):
                 draft = ([message] + fields.map { "\($0.label) — \($0.value)" }).joined(separator: "\n")
             case .openURL(let url):
                 openURL(url)
@@ -47,19 +47,80 @@ reuse your app's Markdown renderer. The host decides what to do with each
 typed action. Follow-up actions include form field values. Actions remain
 disabled until generation finishes.
 
-This initial release implements the component and action signatures in
-[OpenUILibrary.swift](Sources/OpenUI/OpenUILibrary.swift). Queries, mutations,
-reactive state, and incremental editing are outside its scope. The renderer
-can recover a misplaced form submit button when it is the last item in the
-field list and the submit slot contains a follow-up action. It uses the
-button's own label and action.
+## Reactive programs and tools
+
+Use `OpenUISession` to keep a program alive across interactions and edits, and
+render it with `OpenUIProgramView`. Register async query and mutation handlers
+by name. Each handler receives a dictionary of `OpenUIValue` values and returns
+an `OpenUIValue`. Include the available tool names and argument shapes alongside
+`OpenUILibrary.modelInstructions` when prompting the model.
+
+```swift
+import OpenUI
+import SwiftUI
+
+struct InventoryView: View {
+    @State private var session: OpenUISession?
+
+    var body: some View {
+        if let session {
+            OpenUIProgramView(session)
+        } else {
+            ProgressView().task { session = makeSession() }
+        }
+    }
+
+    private func makeSession() -> OpenUISession {
+        OpenUISession(
+            """
+            root = Stack([filter, Heading("Available: " + inventory.count)])
+            $warehouse = "west"
+            filter = Field("Warehouse", $warehouse)
+            inventory = Query("inventory", {warehouse: $warehouse}, {count: 0})
+            """,
+            tools: OpenUITools(queries: [
+                "inventory": { args in
+                    .object(["count": .number(args["warehouse"] == .string("west") ? 12 : 4)])
+                }
+            ])
+        )
+    }
+}
+```
+
+- Passing a `$variable` directly to `Field` binds its text in both directions.
+  `@Set` and `@Reset` update state from buttons. Observe `session.stateValues`
+  or supply `initialState` when restoring a program.
+- Queries run when the program finishes streaming. They show defaults before
+  the first result and keep the previous result during a refetch. A query can
+  depend on state or another query, and a fourth argument sets a refresh
+  interval in seconds. The host can observe `session.queryStatuses`.
+- Mutations run through `@Run(name)` from a control. An
+  `Action([@Run(save), @Run(list), @Reset($title)])` waits for the mutation,
+  refreshes the query, and resets the field. Failure stops the action list.
+  Read the mutation's `.status`, `.data`, or `.error` in the program.
+  Handlers own argument validation and authorization.
+- Pass accumulated source to `updateProgram(_:isStreaming:)` while streaming a
+  standalone program. Each `OpenUIResponseView` fence also has a session and
+  accepts the same `tools:` registry. Use `replaceProgram` to start a new
+  standalone interface with fresh state.
+- For incremental editing, send `session.source` and
+  `OpenUILibrary.editingInstructions` as context when requesting an edit. Once
+  the patch has finished, pass it to `session.applyPatch(_:)` as raw source or
+  a single `openui-lang` fence. It replaces or adds assignments by name,
+  deletes statements assigned `null`, and keeps live state and unchanged
+  tool results. The method returns whether the merge succeeded.
+
+See [OpenUILibrary.swift](Sources/OpenUI/OpenUILibrary.swift) for the native
+component signatures and actions this package exposes.
 
 ## Native demo gallery
 
 Run `swift run OpenUIDemos` on macOS. **Sales Dashboard** shows revenue KPIs,
 a comparative trend, channel mix, and top products. **F1 Dashboard** shows race
-metrics, final-stint lap times, classifications, and strategy. The gallery
-uses synthetic data and runs offline. **Replay stream** shows how controls fill
+metrics, final-stint lap times, classifications, and strategy. **Ticket Tracker**
+filters live results, creates tickets, and patches a ticket-count metric into
+the current program. The gallery uses synthetic data and runs offline. **Replay stream** shows how controls fill
 in as OpenUI statements arrive. Click a generated button to try the follow-up
 draft.
 

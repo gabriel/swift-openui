@@ -32,11 +32,17 @@ private struct DemoGallery: View {
             .navigationSplitViewColumnWidth(min: 160, ideal: 188)
         } detail: {
             ScrollView {
-                OpenUIResponseView(response, format: .program, isStreaming: isStreaming, onAction: handle)
-                    .id(demo)
-                    .padding(24)
-                    .frame(maxWidth: 1040)
-                    .frame(maxWidth: .infinity)
+                Group {
+                    if demo == .tickets {
+                        TicketDemo()
+                    } else {
+                        OpenUIResponseView(response, format: .program, isStreaming: isStreaming, onAction: handle)
+                            .id(demo)
+                    }
+                }
+                .padding(24)
+                .frame(maxWidth: 1040)
+                .frame(maxWidth: .infinity)
             }
             .navigationTitle(demo.rawValue)
             .safeAreaInset(edge: .bottom) {
@@ -48,12 +54,14 @@ private struct DemoGallery: View {
                 }
             }
             .toolbar {
-                Button("Replay stream", systemImage: "play.circle") {
-                    response = ""
-                    isStreaming = true
-                    replayID = UUID()
+                if demo != .tickets {
+                    Button("Replay stream", systemImage: "play.circle") {
+                        response = ""
+                        isStreaming = true
+                        replayID = UUID()
+                    }
+                    .disabled(isStreaming)
                 }
-                .disabled(isStreaming)
             }
             .tint(demo.tint)
         }
@@ -77,7 +85,7 @@ private struct DemoGallery: View {
 
     private func handle(_ action: OpenUIAction) {
         switch action {
-        case .followUp(let message, _):
+        case .followUp(let message, _, _):
             draft = message
         case .openURL(let url):
             openURL(url)

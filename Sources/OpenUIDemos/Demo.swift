@@ -3,6 +3,7 @@ import SwiftUI
 enum Demo: String, CaseIterable, Identifiable {
     case sales = "Sales Dashboard"
     case race = "F1 Dashboard"
+    case tickets = "Ticket Tracker"
 
     var id: Self { self }
 
@@ -10,6 +11,7 @@ enum Demo: String, CaseIterable, Identifiable {
         switch self {
         case .sales: "chart.bar.xaxis"
         case .race: "flag.checkered"
+        case .tickets: "checklist"
         }
     }
 
@@ -17,6 +19,7 @@ enum Demo: String, CaseIterable, Identifiable {
         switch self {
         case .sales: .indigo
         case .race: .red
+        case .tickets: .teal
         }
     }
 
@@ -37,6 +40,21 @@ enum Demo: String, CaseIterable, Identifiable {
             orders = Card("Best sellers", [products])
             products = Table(["Product", "Units", "Revenue"], [["Studio Kit", "812", "$64,960"], ["Field Pack", "604", "$42,280"], ["Desk Set", "472", "$36,816"]])
             action = Button("Explain the revenue change", @ToAssistant("What contributed most to the change in revenue?"))
+            """
+        case .tickets:
+            """
+            root = Stack([title, filter, form, status, table])
+            title = Heading("Support tickets")
+            $filter = "all"
+            $title = ""
+            filter = Grid([Button("All tickets", @Set($filter, "all")), Button("Open tickets", @Set($filter, "open"))])
+            tickets = Query("list_tickets", {filter: $filter}, {rows: []})
+            create = Mutation("create_ticket", {title: $title})
+            form = Form("New ticket", [Field("Title", $title)], submit)
+            submit = Button("Add ticket", Action([@Run(create), @Run(tickets), @Reset($title)]))
+            status = create.status == "error" ? TextContent(create.error) : null
+            rows = @Each(tickets.rows, "row", [row.title, row.status])
+            table = Table(["Title", "Status"], rows)
             """
         case .race:
             """
