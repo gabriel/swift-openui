@@ -163,7 +163,7 @@ struct OpenUISessionTests {
         #expect(session.applyPatch("""
             Here is the revised layout.
 
-            ```openui-lang
+            ```openui
             root = Stack([heading, count])
             count = Metric(
                 "Tickets",

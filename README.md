@@ -107,7 +107,7 @@ struct InventoryView: View {
 - For incremental editing, send `session.source` and
   `OpenUILibrary.editingInstructions` as context when requesting an edit. Once
   the patch has finished, pass it to `session.applyPatch(_:)` as raw source or
-  a single `openui-lang` fence. It replaces or adds assignments by name,
+  a single `openui-lang` or `openui` fence. It replaces or adds assignments by name,
   deletes statements assigned `null`, and keeps live state and unchanged
   tool results. The method returns whether the merge succeeded.
 

@@ -7,7 +7,7 @@ enum OpenUIResponse {
     }
 
     static func sections(in response: String, isStreaming: Bool) -> [Section] {
-        guard response.contains("openui-lang") else { return [.markdown(response[...])] }
+        guard response.contains("openui") else { return [.markdown(response[...])] }
         var sections: [Section] = []
         var markdownStart = response.startIndex
         var openFence: Fence?
@@ -64,7 +64,8 @@ enum OpenUIResponse {
             self.bodyStart = bodyStart
             self.marker = marker
             self.length = count
-            self.isOpenUI = info.trimmingCharacters(in: .whitespaces) == "openui-lang"
+            let language = info.trimmingCharacters(in: .whitespaces)
+            self.isOpenUI = language == "openui-lang" || language == "openui"
         }
 
         func closes(with line: Substring) -> Bool {
