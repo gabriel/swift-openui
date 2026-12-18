@@ -6,6 +6,7 @@ enum Demo: String, CaseIterable, Identifiable {
     case race = "F1 Dashboard"
     case tickets = "Ticket Tracker"
     case trip = "Trip Planner"
+    case atoms = "Design Atoms"
 
     var id: Self { self }
 
@@ -15,6 +16,7 @@ enum Demo: String, CaseIterable, Identifiable {
         case .race: "flag.checkered"
         case .tickets: "checklist"
         case .trip: "map"
+        case .atoms: "square.grid.2x2"
         }
     }
 
@@ -24,6 +26,7 @@ enum Demo: String, CaseIterable, Identifiable {
         case .race: .red
         case .tickets: .teal
         case .trip: .orange
+        case .atoms: .purple
         }
     }
 
@@ -33,6 +36,7 @@ enum Demo: String, CaseIterable, Identifiable {
         case .race: RaceDemo.scenario
         case .tickets: TicketDemo.scenario
         case .trip: TripDemo.scenario
+        case .atoms: DesignAtomsDemo.scenario
         }
     }
 }

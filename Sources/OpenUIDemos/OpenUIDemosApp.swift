@@ -49,7 +49,11 @@ private struct DemoPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let session {
-                    OpenUIProgramView(session, onAction: handle)
+                    if demo == .atoms {
+                        DesignAtomsView(session: session)
+                    } else {
+                        OpenUIProgramView(session, onAction: handle)
+                    }
                     if showsSource {
                         if let lastPatch { codeSection("Last patch", source: lastPatch) }
                         codeSection("Current OpenUI program", source: session.source)
