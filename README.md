@@ -1,6 +1,6 @@
 # Swift OpenUI
 
-A dependency-free Swift package for rendering [OpenUI Lang](https://www.openui.com/docs/openui-lang)
+A dependency-free Swift library for rendering [OpenUI Lang](https://www.openui.com/docs/openui-lang)
 with SwiftUI and Swift Charts. The built-in library supports cards, responsive
 rows, metrics, tables, bar and line charts, donut charts, disclosures, buttons,
 and forms. Buttons use native Liquid Glass on macOS 26 and iOS 26 and native
@@ -116,8 +116,9 @@ component signatures and actions this package exposes.
 
 ## Native demo gallery
 
-Run `swift run OpenUIDemos` on macOS. Each demo uses reactive state to drive
-async queries and passes form values to a mutation. The per-demo toolbar edit
+Run `swift run OpenUIDemos` on macOS. The four dashboard and planning demos
+use reactive queries and mutations. Design Atoms connects an OpenUI program
+to native SwiftUI controls. The per-demo toolbar edit
 applies a preset OpenUI patch. Undo it to restore the layout while keeping the
 current filter and saved data.
 
@@ -127,6 +128,13 @@ current filter and saved data.
 | **F1 Dashboard** | Switch between Silverstone and Spa. Save a strategy note for the selected race. | Add a chart of the final-stint pace gap. |
 | **Ticket Tracker** | Filter open tickets, search by title, and add a ticket. | Add a count of the current results. |
 | **Trip Planner** | Switch itinerary days and add a stop with an estimated cost. | Add the daily budget and stop count. |
+| **Design Atoms** | Choose **Edit notifications**, change the digest frequency or mentions, and save to update the preview. | Add a project activity chart. |
+
+The demo target uses [SwiftUIRoutes](https://github.com/gabriel/swiftui-routes)
+to open the notification sheet locally, [FormsUI](https://github.com/gabriel/swift-forms-ui)
+for the grouped controls, and [ToastUI](https://github.com/gabriel/swift-toast)
+for the macOS save confirmation. Cancel discards the draft. Replay resets
+notification preferences to their defaults.
 
 **Show OpenUI source** reveals the current program and the last patch.
 **Replay stream** rebuilds the initial program line by line with the same
