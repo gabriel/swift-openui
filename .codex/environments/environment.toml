@@ -1,0 +1,10 @@
+version = 1
+name = "swift-openui"
+
+[setup]
+script = ""
+
+[[actions]]
+name = "Run OpenUI Demos"
+icon = "run"
+command = "swift run OpenUIDemos"
