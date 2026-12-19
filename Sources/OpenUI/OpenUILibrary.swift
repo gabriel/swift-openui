@@ -14,9 +14,9 @@ public enum OpenUILibrary {
         Table(columns: string[], rows: string[][]) — One string per column. Up to 8 columns and 50 rows.
         BarChart(title: string, points: [string, number][]) — Up to 24 categories.
         DonutChart(title: string, points: [string, number][]) — Up to 24 positive values.
-        LineChart(title: string, xLabel: string, yLabel: string, series: [string, [number, number][]][]) — Each series pairs a label with its numeric x/y points. Up to 6 series and 80 points per series.
+        LineChart(title: string, xLabel: string, yLabel: string, series: [string, [number, number][]][], xLabels?: string[]) — Optional labels correspond to the sorted distinct x values. Each series pairs a label with its numeric x/y points. Up to 6 series and 80 points per series.
         Disclosure(title: string, children: Component[])
-        Button(label: string, action: ActionExpression)
+        Button(label: string, action: ActionExpression, selected?: boolean)
         Form(title: string, fields: Field[], submit: Button) — Up to 12 text fields.
         Field(label: string, value?: string | $binding<string>) — Use a direct $variable for two-way binding.
 

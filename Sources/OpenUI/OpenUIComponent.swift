@@ -9,7 +9,7 @@ indirect enum OpenUIComponent {
     case text(String)
     case table([String], [[String]])
     case barChart(String, [Point])
-    case lineChart(title: String, xLabel: String, yLabel: String, series: [Series])
+    case lineChart(title: String, xLabel: String, yLabel: String, series: [Series], ticks: [Double: String])
     case donutChart(String, [Point])
     case disclosure(String, [Child])
     case button(Button)
@@ -45,6 +45,7 @@ indirect enum OpenUIComponent {
     struct Button {
         let label: String
         let action: Action
+        var isSelected = false
     }
 
     enum Action {
@@ -102,9 +103,17 @@ indirect enum OpenUIComponent {
             var labels = Set<String>()
             let series = values.prefix(6).compactMap(Self.series).filter { labels.insert($0.label).inserted }
             guard !series.isEmpty else { return nil }
-            self = .lineChart(title: title, xLabel: xLabel, yLabel: yLabel, series: series)
+            var ticks = [Double: String]()
+            if let names = args.dropFirst(4).first?.labels {
+                let values = Set(series.flatMap { $0.points.map(\.x) }).sorted()
+                if names.count == values.count {
+                    ticks = Dictionary(uniqueKeysWithValues: zip(values, names))
+                }
+            }
+            self = .lineChart(title: title, xLabel: xLabel, yLabel: yLabel, series: series, ticks: ticks)
         case "Button":
-            guard let button = Self.button(expression) else { return nil }
+            guard var button = Self.button(expression) else { return nil }
+            if case .bool(true) = args.dropFirst(2).first { button.isSelected = true }
             self = .button(button)
         case "Field":
             guard let field = Self.field(expression) else { return nil }

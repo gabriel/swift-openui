@@ -8,7 +8,7 @@ enum RaceDemo {
         $race = "Silverstone"
         $note = ""
         title = Heading($race + " race analysis")
-        races = Grid([Button("Silverstone", @Set($race, "Silverstone")), Button("Spa", @Set($race, "Spa"))])
+        races = Grid([Button("Silverstone", @Set($race, "Silverstone"), $race == "Silverstone"), Button("Spa", @Set($race, "Spa"), $race == "Spa")])
         race = Query("race_analysis", {race: $race}, {winner: "—", margin: "—", fastest: "—", series: [], positions: [], strategy: "Loading strategy…"})
         metrics = Grid([Metric("Race winner", race.winner), Metric("Winning margin", race.margin), Metric("Fastest lap", race.fastest)])
         laps = LineChart("Final-stint pace", "Lap", "Lap time (s)", race.series)
@@ -19,7 +19,7 @@ enum RaceDemo {
         form = Form("Race notes", [Field("Strategy note", $note)], Button("Save note", Action([@Run(save), @Run(race), @Reset($note)])))
         feedback = save.status == "error" ? TextContent(save.error) : savedNoteSummary
         savedNoteSummary = race.note ? TextContent("Saved for " + $race + ": " + race.note) : null
-        action = Button("Compare the final stints", @ToAssistant("Compare the final stints and tire strategy at " + $race + "."))
+        action = Button("Compare the final stints", @ToAssistant("Compare the final stints and tire strategy at " + $race + ".", race.strategy))
         """,
         editTitle: "Add pace gap chart",
         patch: """

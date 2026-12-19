@@ -14,15 +14,27 @@ struct OpenUIComponentView: View {
         case .stack(let children):
             stack(children)
         case .grid(let children):
+            let buttons = children.allSatisfy { if case .button = $0.component { true } else { false } }
+            let metrics = children.allSatisfy { if case .metric = $0.component { true } else { false } }
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(children) { child in
-                        childView(child)
-                            .frame(minWidth: 190, maxWidth: .infinity, alignment: .topLeading)
+                if buttons {
+                    HStack(spacing: 8) { childViews(children) }
+                } else {
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(children) { child in
+                            childView(child)
+                                .frame(minWidth: metrics ? 160 : 190, maxWidth: .infinity, alignment: .topLeading)
+                        }
                     }
+                    .environment(\.openUIChartMinHeight, 220)
                 }
-                .environment(\.openUIChartMinHeight, 220)
-                stack(children)
+                if metrics {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
+                        childViews(children)
+                    }
+                } else {
+                    stack(children)
+                }
             }
         case .card(let title, let children):
             GroupBox {
@@ -97,7 +109,7 @@ struct OpenUIComponentView: View {
             } label: {
                 Text(title)
             }
-        case .lineChart(let title, let xLabel, let yLabel, let series):
+        case .lineChart(let title, let xLabel, let yLabel, let series, let ticks):
             GroupBox {
                 Chart {
                     ForEach(series.indices, id: \.self) { index in
@@ -116,8 +128,22 @@ struct OpenUIComponentView: View {
                 }
                 .chartXScale(domain: .automatic(includesZero: false))
                 .chartYScale(domain: .automatic(includesZero: false))
+                .chartXAxis {
+                    if ticks.isEmpty {
+                        AxisMarks()
+                    } else {
+                        AxisMarks(preset: .aligned, values: ticks.keys.sorted()) { tick in
+                            AxisGridLine()
+                            AxisTick()
+                            if let x = tick.as(Double.self), let label = ticks[x] {
+                                AxisValueLabel { Text(label) }
+                            }
+                        }
+                    }
+                }
                 .chartXAxisLabel(xLabel)
                 .chartYAxisLabel(yLabel)
+                .padding(.horizontal, ticks.isEmpty ? 0 : 12)
                 .frame(height: 230)
             } label: {
                 Text(title)
@@ -209,7 +235,8 @@ struct OpenUIComponentView: View {
                 .help(url.absoluteString)
             }
         }
-        .openUIControlStyle()
+        .openUIControlStyle(prominent: button.isSelected)
+        .accessibilityAddTraits(button.isSelected ? .isSelected : [])
         .disabled(!allowsActions || isDecorative)
     }
 }
