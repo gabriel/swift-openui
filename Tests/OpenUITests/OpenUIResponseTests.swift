@@ -101,10 +101,11 @@ final class OpenUIResponseTests: XCTestCase {
         let root = try interface(in: response)
         guard case .stack(let layout) = root, let grid = layout.first?.component,
               case .grid(let charts) = grid, charts.count == 2,
-              case .lineChart(_, let xLabel, let yLabel, let series) = charts[0].component,
+              case .lineChart(_, let xLabel, let yLabel, let series, let ticks) = charts[0].component,
               case .donutChart(_, let sectors) = charts[1].component else {
             return XCTFail("Expected the dashboard charts")
         }
+        XCTAssertTrue(ticks.isEmpty)
         XCTAssertEqual(xLabel, "Month")
         XCTAssertEqual(yLabel, "Dollars")
         XCTAssertEqual(series.map(\.label), ["Actual"])
@@ -112,10 +113,27 @@ final class OpenUIResponseTests: XCTestCase {
         XCTAssertEqual(sectors.map(\.label), ["Direct", "Marketplace"])
     }
 
+    func testSelectedButtonsAndCustomTicks() throws {
+        let root = try interface(in: """
+            ```openui-lang
+            root = Stack([Button("First", @Set($period, "H1"), $period == "H1"), trend])
+            $period = "H1"
+            trend = LineChart("Revenue", "Month", "USD", [["Actual", [[8, 12], [7, 11]]], ["Prior", [[7, 10], [8, 9]]]], ["Jul", "Aug"])
+            ```
+            """)
+        guard case .stack(let children) = root, children.count == 2,
+              case .button(let button) = children[0].component,
+              case .lineChart(_, _, _, _, let ticks) = children[1].component else {
+            return XCTFail("Expected a button and chart")
+        }
+        XCTAssertTrue(button.isSelected)
+        XCTAssertEqual(ticks, [7: "Jul", 8: "Aug"])
+    }
+
     private func interface(in response: String, streaming: Bool = false) throws -> OpenUIComponent {
         let rendererInput = OpenUIResponse.sections(in: response, isStreaming: streaming).compactMap { section -> OpenUIComponent? in
             guard case .interface(_, let program, _) = section else { return nil }
-            return program.root().flatMap(OpenUIComponent.init)
+            return program.root(state: program.stateDefaults()).flatMap(OpenUIComponent.init)
         }
         return try XCTUnwrap(rendererInput.first)
     }

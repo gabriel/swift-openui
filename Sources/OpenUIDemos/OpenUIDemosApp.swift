@@ -42,7 +42,13 @@ private struct DemoPage: View {
     @State private var lastPatch: String?
     @State private var editError = false
     @State private var replayID: UUID?
-    @State private var draft = ""
+    @State private var followUp: FollowUp?
+
+    private struct FollowUp {
+        var draft: String
+        let reply: String
+        var submitted = false
+    }
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -65,24 +71,43 @@ private struct DemoPage: View {
             .frame(maxWidth: .infinity, alignment: .center)
         }
         .safeAreaInset(edge: .bottom) {
-            if !draft.isEmpty {
-                TextField("Follow-up draft", text: $draft)
-                    .textFieldStyle(.roundedBorder)
-                    .padding(14)
-                    .background(.bar)
+            if let item = Binding($followUp) {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Offline demo").font(.caption).foregroundStyle(.secondary)
+                        if item.wrappedValue.submitted {
+                            Text(item.wrappedValue.draft).fontWeight(.medium).lineLimit(2)
+                            Text(item.wrappedValue.reply).textSelection(.enabled)
+                        } else {
+                            TextField("Follow-up draft", text: item.draft)
+                                .textFieldStyle(.roundedBorder)
+                                .onSubmit { submitFollowUp() }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if !item.wrappedValue.submitted {
+                        Button("Submit") { submitFollowUp() }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(trimmedDraft.isEmpty)
+                    }
+                    Button("Dismiss") { followUp = nil }
+                        .keyboardShortcut(.cancelAction)
+                }
+                .padding(14)
+                .background(.bar)
             }
         }
         .toolbar {
-            Button(isEdited ? "Undo layout edit" : demo.scenario.editTitle,
-                   systemImage: isEdited ? "arrow.uturn.backward" : "rectangle.badge.plus") {
-                applyEdit()
-            }
-            .disabled(session == nil || session?.isStreaming == true)
-
-            Button("Replay stream", systemImage: "play.circle") { startReplay() }
+            Button(isEdited ? "Undo layout edit" : demo.scenario.editTitle) { applyEdit() }
+                .help(isEdited ? "Restore the original layout" : demo.scenario.editTitle)
                 .disabled(session == nil || session?.isStreaming == true)
 
-            Toggle("Show OpenUI source", systemImage: "chevron.left.forwardslash.chevron", isOn: $showsSource)
+            Button("Replay stream") { startReplay() }
+                .help("Rebuild the original program line by line")
+                .disabled(session == nil || session?.isStreaming == true)
+
+            Toggle("Source", isOn: $showsSource)
+                .help("Show the OpenUI program and last patch below the demo")
         }
         .alert("The layout edit could not be applied", isPresented: $editError) {
             Button("OK", role: .cancel) {}
@@ -122,7 +147,7 @@ private struct DemoPage: View {
         session.replaceProgram("", isStreaming: true)
         isEdited = false
         lastPatch = nil
-        draft = ""
+        followUp = nil
         replayID = UUID()
     }
 
@@ -138,9 +163,19 @@ private struct DemoPage: View {
         isEdited.toggle()
     }
 
+    private var trimmedDraft: String {
+        followUp?.draft.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+
+    private func submitFollowUp() {
+        guard !trimmedDraft.isEmpty else { return }
+        followUp?.submitted = true
+    }
+
     private func handle(_ action: OpenUIAction) {
         switch action {
-        case .followUp(let message, _, _): draft = message
+        case .followUp(let message, _, let context):
+            followUp = FollowUp(draft: message, reply: context?.text ?? "No sample reply available.")
         case .openURL(let url): openURL(url)
         }
     }

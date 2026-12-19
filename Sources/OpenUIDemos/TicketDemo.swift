@@ -9,7 +9,7 @@ enum TicketDemo {
         $search = ""
         $title = ""
         title = Heading("Support tickets · " + $filter)
-        filters = Grid([Button("All tickets", @Set($filter, "All")), Button("Open tickets", @Set($filter, "Open")), Button("Clear filters", @Reset($filter, $search))])
+        filters = Grid([Button("All tickets", @Set($filter, "All"), $filter == "All"), Button("Open tickets", @Set($filter, "Open"), $filter == "Open"), Button("Clear filters", @Reset($filter, $search))])
         search = Field("Search by title", $search)
         tickets = Query("list_tickets", {filter: $filter, search: $search}, {rows: []})
         rows = @Each(tickets.rows, "ticket", [ticket.title, ticket.status])
