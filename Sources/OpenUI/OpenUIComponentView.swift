@@ -323,7 +323,7 @@ private struct OpenUIStandaloneField: View {
     }
 }
 
-private extension View {
+package extension View {
     @ViewBuilder
     func openUIControlStyle(prominent: Bool = false) -> some View {
         if #available(macOS 26.0, iOS 26.0, *) {

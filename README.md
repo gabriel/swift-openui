@@ -116,7 +116,7 @@ component signatures and actions this package exposes.
 
 ## Native demo gallery
 
-Run `swift run OpenUIDemos` on macOS. The four dashboard and planning demos
+Run `./Scripts/run-demos.sh` on macOS. The four dashboard and planning demos
 use reactive queries and mutations. Design Atoms connects an OpenUI program
 to native SwiftUI controls. The per-demo toolbar edit
 applies a preset OpenUI patch. Undo it to restore the layout while keeping the
@@ -139,8 +139,8 @@ notification preferences to their defaults.
 The sales, race and trip follow-ups open an editable draft. Submit shows a
 preset offline reply for the selected scenario. Dismiss closes the draft or reply.
 
-**Source** reveals the current program and the last patch.
-**Replay stream** rebuilds the initial program line by line with the same
+**Show OpenUI source** reveals the current program and the last patch.
+**Replay** rebuilds the initial program line by line with the same
 demo data, including changes saved during the current visit. The tools use
 in-memory fixtures and run offline. Selecting another demo resets that visit's
 state.

@@ -28,7 +28,6 @@ private struct DemoGallery: View {
             DemoPage(demo: demo)
                 .id(demo)
                 .navigationTitle(demo.rawValue)
-                .tint(demo.tint)
         }
     }
 }
@@ -87,10 +86,11 @@ private struct DemoPage: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if !item.wrappedValue.submitted {
                         Button("Submit") { submitFollowUp() }
-                            .buttonStyle(.borderedProminent)
+                            .openUIControlStyle(prominent: true)
                             .disabled(trimmedDraft.isEmpty)
                     }
                     Button("Dismiss") { followUp = nil }
+                        .openUIControlStyle()
                         .keyboardShortcut(.cancelAction)
                 }
                 .padding(14)
@@ -98,16 +98,25 @@ private struct DemoPage: View {
             }
         }
         .toolbar {
-            Button(isEdited ? "Undo layout edit" : demo.scenario.editTitle) { applyEdit() }
-                .help(isEdited ? "Restore the original layout" : demo.scenario.editTitle)
-                .disabled(session == nil || session?.isStreaming == true)
+            ToolbarItem(placement: .primaryAction) {
+                Button(isEdited ? "Undo" : "Edit layout",
+                       systemImage: isEdited ? "arrow.uturn.backward" : "rectangle.badge.plus",
+                       action: applyEdit)
+                    .labelStyle(.titleAndIcon)
+                    .accessibilityLabel(isEdited ? "Undo layout edit" : demo.scenario.editTitle)
+                    .help(isEdited ? "Undo layout edit" : demo.scenario.editTitle)
+                    .disabled(session == nil || session?.isStreaming == true)
+            }
 
-            Button("Replay stream") { startReplay() }
-                .help("Rebuild the original program line by line")
-                .disabled(session == nil || session?.isStreaming == true)
+            ToolbarItemGroup(placement: .automatic) {
+                Button("Replay", systemImage: "play", action: startReplay)
+                    .labelStyle(.titleAndIcon)
+                    .help("Replay stream")
+                    .disabled(session == nil || session?.isStreaming == true)
 
-            Toggle("Source", isOn: $showsSource)
-                .help("Show the OpenUI program and last patch below the demo")
+                Toggle("Show OpenUI source", systemImage: "chevron.left.forwardslash.chevron.right", isOn: $showsSource)
+                    .help("Show the OpenUI program and last patch below the demo")
+            }
         }
         .alert("The layout edit could not be applied", isPresented: $editError) {
             Button("OK", role: .cancel) {}
