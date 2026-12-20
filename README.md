@@ -116,9 +116,15 @@ component signatures and actions this package exposes.
 
 ## Native demo gallery
 
-Run `./Scripts/run-demos.sh` on macOS. The four dashboard and planning demos
-use reactive queries and mutations. Design Atoms connects an OpenUI program
-to native SwiftUI controls. The per-demo toolbar edit
+Run `./Scripts/run-demos.sh` on macOS. The sidebar opens to **Design System**.
+Explore stacks and grids in **Layout**, try a picker and a form in **Controls**,
+resize columns in **Tables**, or compare series in **Charts**. Open the source
+inspector to see the OpenUI program behind each example.
+
+**Applications** contains five examples that combine these components. The
+four dashboard and planning demos use reactive queries and mutations.
+Notifications connects an OpenUI program to native SwiftUI controls.
+The per-demo toolbar edit
 applies a preset OpenUI patch. Undo it to restore the layout while keeping the
 current filter and saved data.
 
@@ -128,7 +134,7 @@ current filter and saved data.
 | **F1 Dashboard** | Switch between Silverstone and Spa. Save a strategy note for the selected race. | Add a chart of the final-stint pace gap. |
 | **Ticket Tracker** | Filter open tickets, search by title, and add a ticket. | Add a count of the current results. |
 | **Trip Planner** | Switch itinerary days and add a stop with an estimated cost. | Add the daily budget and stop count. |
-| **Design Atoms** | Choose **Edit notifications**, change the digest frequency or mentions, and save to update the preview. | Add a project activity chart. |
+| **Notifications** | Choose **Edit notifications**, change the digest frequency or mentions, and save to update the preview. | Add a project activity chart. |
 
 On macOS, press **Command-F** in Ticket Tracker to search by title. In a
 form, **Return** advances to the next field or submits from the last field.

@@ -16,19 +16,25 @@ struct OpenUIDemosApp: App {
 }
 
 private struct DemoGallery: View {
-    @State private var selection: Demo? = .sales
+    @State private var selection: Demo? = .layout
     @State private var showsSource = false
 
     var body: some View {
         NavigationSplitView {
-            List(Demo.allCases, selection: $selection) { item in
-                Label(item.rawValue, systemImage: item.symbol)
-                    .tag(item)
+            List(selection: $selection) {
+                ForEach(Demo.Category.allCases, id: \.self) { category in
+                    Section(category.rawValue) {
+                        ForEach(Demo.allCases.filter { $0.category == category }) { item in
+                            Label(item.rawValue, systemImage: item.symbol)
+                                .tag(item)
+                        }
+                    }
+                }
             }
             .navigationTitle("OpenUI Demos")
             .navigationSplitViewColumnWidth(min: 160, ideal: 188)
         } detail: {
-            let demo = selection ?? .sales
+            let demo = selection ?? .layout
             DemoPage(demo: demo, showsSource: $showsSource)
                 .id(demo)
                 .navigationTitle(demo.rawValue)
