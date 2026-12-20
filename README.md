@@ -143,7 +143,9 @@ notification preferences to their defaults.
 The sales, race and trip follow-ups open an editable draft. Submit shows a
 preset offline reply for the selected scenario. Dismiss closes the draft or reply.
 
-**Show OpenUI source** reveals the current program and the last patch.
+Hover over a toolbar icon to see its action. **Show OpenUI source** opens the
+current program and last patch in a resizable inspector on the right. The
+inspector stays open as you switch demos.
 **Replay** rebuilds the initial program line by line with the same
 demo data, including changes saved during the current visit. The tools use
 in-memory fixtures and run offline. Selecting another demo resets that visit's
