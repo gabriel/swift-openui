@@ -130,6 +130,10 @@ current filter and saved data.
 | **Trip Planner** | Switch itinerary days and add a stop with an estimated cost. | Add the daily budget and stop count. |
 | **Design Atoms** | Choose **Edit notifications**, change the digest frequency or mentions, and save to update the preview. | Add a project activity chart. |
 
+On macOS, press **Command-F** in Ticket Tracker to search by title. In a
+form, **Return** advances to the next field or submits from the last field.
+The tables support row selection and resizable columns.
+
 The demo target uses [SwiftUIRoutes](https://github.com/gabriel/swiftui-routes)
 to open the notification sheet locally, [FormsUI](https://github.com/gabriel/swift-forms-ui)
 for the grouped controls, and [ToastUI](https://github.com/gabriel/swift-toast)

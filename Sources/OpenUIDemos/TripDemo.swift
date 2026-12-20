@@ -9,12 +9,12 @@ enum TripDemo {
         $stop = ""
         $cost = ""
         title = Heading("A weekend in Lisbon")
-        days = Grid([Button("Saturday", @Set($day, "Saturday"), $day == "Saturday"), Button("Sunday", @Set($day, "Sunday"), $day == "Sunday")])
+        days = SegmentedPicker("Day", $day, [["Saturday", "Saturday"], ["Sunday", "Sunday"]])
         itinerary = Query("itinerary", {day: $day}, {stops: [], total: "—"})
         rows = @Each(itinerary.stops, "stop", [stop.name, stop.price])
-        plan = Card($day + " itinerary", [Table(["Stop", "Estimated cost"], rows)])
+        plan = Card($day + " itinerary", [Table(["Stop", "Estimated cost"], rows, ["Estimated cost"])])
         add = Mutation("add_stop", {day: $day, name: $stop, cost: $cost})
-        form = Form("Add a stop", [Field("Place or activity", $stop), Field("Estimated cost in euros", $cost)], Button("Add to itinerary", Action([@Run(add), @Run(itinerary), @Reset($stop, $cost)])))
+        form = Form("Add a stop", [Field("Place or activity", $stop), Field("Cost (€)", $cost, "amount")], Button("Add to itinerary", Action([@Run(add), @Run(itinerary), @Reset($stop, $cost)])))
         feedback = add.status == "error" ? TextContent(add.error) : add.status == "success" && add.data.day == $day ? TextContent("Added " + add.data.name + " to " + $day + ".") : null
         action = Button("Ask for a rainy-day option", @ToAssistant("What is an indoor alternative for " + $day + " in Lisbon?", alternative))
         alternative = $day == "Saturday" ? "For Saturday, swap the Alfama walk for the nearby Fado Museum." : "For Sunday, visit the National Coach Museum in Belém before coffee."
@@ -57,8 +57,18 @@ private actor ItineraryStore {
     }
 
     private var itinerary: [TripDay: [Stop]] = [
-        .saturday: [.init(name: "Alfama walking route", cost: 0), .init(name: "Lunch near Mercado de Santa Clara", cost: 16)],
-        .sunday: [.init(name: "Belém waterfront walk", cost: 0), .init(name: "Pastry and coffee in Belém", cost: 7)],
+        .saturday: [
+            .init(name: "Alfama walking route", cost: 0),
+            .init(name: "Lunch near Mercado de Santa Clara", cost: 16),
+            .init(name: "Explore the flea market", cost: 0),
+            .init(name: "Sunset at the Graça viewpoint", cost: 0),
+        ],
+        .sunday: [
+            .init(name: "Belém waterfront walk", cost: 0),
+            .init(name: "Pastry and coffee in Belém", cost: 7),
+            .init(name: "Walk through Praça do Império", cost: 0),
+            .init(name: "Browse the Sunday market", cost: 0),
+        ],
     ]
 
     func plan(_ day: TripDay) -> OpenUIValue {

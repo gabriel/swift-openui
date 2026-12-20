@@ -9,6 +9,9 @@ struct OpenUIDemosApp: App {
                 .frame(minWidth: 580, minHeight: 460)
         }
         .defaultSize(width: 1040, height: 800)
+        #if os(macOS)
+        .commands { TicketCommands() }
+        #endif
     }
 }
 
@@ -51,6 +54,22 @@ private struct DemoPage: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
+        GeometryReader { geometry in
+            page
+                .environment(\.openUITableMinHeight, tableHeight(in: geometry.size.height))
+        }
+        .modifier(TicketSearch(session: demo == .tickets ? session : nil))
+    }
+
+    private func tableHeight(in height: CGFloat) -> CGFloat {
+        switch demo {
+        case .tickets: max(200, min(height - 280, 380))
+        case .trip: max(140, min(height - 380, 260))
+        default: 0
+        }
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let session {
@@ -186,6 +205,47 @@ private struct DemoPage: View {
         case .followUp(let message, _, let context):
             followUp = FollowUp(draft: message, reply: context?.text ?? "No sample reply available.")
         case .openURL(let url): openURL(url)
+        }
+    }
+}
+
+#if os(macOS)
+private extension FocusedValues {
+    @Entry var findTicket: FocusState<Bool>.Binding?
+}
+
+private struct TicketCommands: Commands {
+    @FocusedValue(\.findTicket) private var findTicket
+
+    var body: some Commands {
+        CommandGroup(after: .textEditing) {
+            Button("Find Tickets…") { findTicket?.wrappedValue = true }
+                .keyboardShortcut("f")
+                .disabled(findTicket == nil)
+        }
+    }
+}
+#endif
+
+private struct TicketSearch: ViewModifier {
+    let session: OpenUISession?
+    @FocusState private var focused: Bool
+
+    func body(content: Content) -> some View {
+        if let session {
+            let search = Binding<String>(
+                get: { session.value(for: "$search").text ?? "" },
+                set: { if !session.isStreaming { session.setValue(.string($0), for: "$search") } }
+            )
+            content
+                .environment(\.openUITableSearch, search.wrappedValue)
+                .searchable(text: search, placement: .toolbar, prompt: "Search by title")
+                #if os(macOS)
+                .searchFocused($focused)
+                .focusedSceneValue(\.findTicket, $focused)
+                #endif
+        } else {
+            content
         }
     }
 }

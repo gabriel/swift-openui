@@ -11,14 +11,16 @@ public enum OpenUILibrary {
         Heading(text: string)
         TextContent(text: string)
         Metric(label: string, value: string, detail?: string)
-        Table(columns: string[], rows: string[][]) — One string per column. Up to 8 columns and 50 rows.
+        LabeledContent(label: string, value: string)
+        SegmentedPicker(label: string, selection: $binding<string>, options: [string, string][]) — Use 2–6 [label, value] pairs with distinct values including the current selection.
+        Table(columns: string[], rows: string[][], numericColumns?: string[]) — List numeric column names for trailing alignment. One string per column. Up to 8 columns and 50 rows.
         BarChart(title: string, points: [string, number][]) — Up to 24 categories.
         DonutChart(title: string, points: [string, number][]) — Up to 24 positive values.
         LineChart(title: string, xLabel: string, yLabel: string, series: [string, [number, number][]][], xLabels?: string[]) — Optional labels correspond to the sorted distinct x values. Each series pairs a label with its numeric x/y points. Up to 6 series and 80 points per series.
         Disclosure(title: string, children: Component[])
         Button(label: string, action: ActionExpression, selected?: boolean)
         Form(title: string, fields: Field[], submit: Button) — Up to 12 text fields.
-        Field(label: string, value?: string | $binding<string>) — Use a direct $variable for two-way binding.
+        Field(label: string, value?: string | $binding<string>, style?: "amount") — Use a direct $variable for two-way binding.
 
         Declare reactive state with $name = defaultValue. Read it in component arguments, objects, arrays, expressions, and tool arguments. Use @Set($name, value) or @Reset($name, ...) on a Button to update state. Values can use field access, indexing, arithmetic, comparisons, ternaries, and functions such as @Count and @Each.
 

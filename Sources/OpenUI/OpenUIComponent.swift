@@ -7,7 +7,9 @@ indirect enum OpenUIComponent {
     case heading(String)
     case metric(label: String, value: String, detail: String?)
     case text(String)
-    case table([String], [[String]])
+    case table([String], [[String]], numeric: Set<String>)
+    case picker(String, binding: String, options: [Option])
+    case labeledContent(String, String)
     case barChart(String, [Point])
     case lineChart(title: String, xLabel: String, yLabel: String, series: [Series], ticks: [Double: String])
     case donutChart(String, [Point])
@@ -15,6 +17,11 @@ indirect enum OpenUIComponent {
     case button(Button)
     case form(String, [Field], Button)
     case field(Field)
+
+    struct Option: Identifiable {
+        let label: String
+        let id: String
+    }
 
     struct Child: Identifiable {
         let id: Int
@@ -40,6 +47,7 @@ indirect enum OpenUIComponent {
         let label: String
         let initialValue: String
         let binding: String?
+        let isAmount: Bool
     }
 
     struct Button {
@@ -80,7 +88,23 @@ indirect enum OpenUIComponent {
             guard let columns = args.first?.labels, (1...8).contains(columns.count),
                   let rows = args.dropFirst().first?.items else { return nil }
             let cells = rows.prefix(50).compactMap { $0.strings }.filter { $0.count == columns.count }
-            self = .table(columns, cells)
+            let numeric = Set(args.dropFirst(2).first?.labels ?? []).intersection(columns)
+            self = .table(columns, cells, numeric: numeric)
+        case "LabeledContent":
+            guard args.count == 2, let label = args[0].label, let value = args[1].label else { return nil }
+            self = .labeledContent(label, value)
+        case "SegmentedPicker":
+            guard args.count == 3, let label = args[0].label,
+                  case .binding(let binding, .text(let current)) = args[1],
+                  let pairs = args[2].items, (2...6).contains(pairs.count) else { return nil }
+            var options: [Option] = []
+            for pair in pairs {
+                guard let strings = pair.labels, strings.count == 2 else { return nil }
+                options.append(Option(label: strings[0], id: strings[1]))
+            }
+            let ids = Set(options.map(\.id))
+            guard ids.count == options.count, ids.contains(current) else { return nil }
+            self = .picker(label, binding: binding, options: options)
         case "BarChart", "DonutChart":
             guard let title = args.first?.label, let values = args.dropFirst().first?.items else { return nil }
             let points: [Point] = values.prefix(24).compactMap { value in
@@ -161,10 +185,11 @@ indirect enum OpenUIComponent {
     private static func field(_ expression: OpenUIProgram.Expression) -> Field? {
         guard case .call("Field", let args) = expression, let label = args.first?.label else { return nil }
         let value = args.dropFirst().first
+        let isAmount = args.dropFirst(2).first?.string == "amount"
         if case .binding(let name, let initial) = value {
-            return Field(label: label, initialValue: initial.display, binding: name)
+            return Field(label: label, initialValue: initial.display, binding: name, isAmount: isAmount)
         }
-        return Field(label: label, initialValue: value?.string ?? "", binding: nil)
+        return Field(label: label, initialValue: value?.string ?? "", binding: nil, isAmount: isAmount)
     }
 
     private static func button(_ expression: OpenUIProgram.Expression) -> Button? {

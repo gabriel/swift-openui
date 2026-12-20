@@ -8,15 +8,15 @@ enum SalesDemo {
         $period = "H1"
         $draft = ""
         title = Heading("Sales overview · " + $period)
-        periods = Grid([Button("First half", @Set($period, "H1"), $period == "H1"), Button("Second half", @Set($period, "H2"), $period == "H2"), Button("Refresh", @Run(report))])
+        periods = Grid([SegmentedPicker("Period", $period, [["First half", "H1"], ["Second half", "H2"]]), Button("Refresh", @Run(report))])
         report = Query("sales_report", {period: $period}, {revenue: "—", orders: "—", average: "—", target: "—", period: null, series: [], channels: [], segments: []})
         products = Query("sales_products", {period: report.period}, [])
         metrics = Grid([Metric("Net revenue", report.revenue), Metric("Orders", report.orders), Metric("Average order", report.average), Metric("Revenue target", report.target)])
         trend = LineChart("Monthly revenue", "Month", "Revenue ($)", report.series, $period == "H1" ? ["Jan", "Feb", "Mar", "Apr", "May", "Jun"] : ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
         breakdown = Grid([DonutChart("Revenue by channel", report.channels), BarChart("Orders by segment", report.segments)])
-        orders = Card("Best sellers", [Table(["Product", "Units", "Revenue"], products)])
+        orders = Card("Best sellers", [Table(["Product", "Units", "Revenue"], products, ["Units", "Revenue"])])
         save = Mutation("save_target", {period: $period, target: $draft})
-        form = Form("Set a revenue target", [Field("Target in dollars", $draft)], Button("Save target", Action([@Run(save), @Run(report), @Reset($draft)])))
+        form = Form("Set a revenue target", [Field("Target ($)", $draft, "amount")], Button("Save target", Action([@Run(save), @Run(report), @Reset($draft)])))
         feedback = save.status == "error" ? TextContent(save.error) : save.status == "success" && save.data.period == $period ? TextContent("Target saved for " + $period + ".") : null
         action = Button("Explain the revenue change", @ToAssistant("What contributed most to the change in " + $period + " revenue?", insight))
         insight = $period == "H1" ? "May saw the largest year-over-year gain in H1, up $7,520 from $41,200 to $48,720." : "December saw the largest year-over-year gain in H2, up $8,610 from $68,400 to $77,010."

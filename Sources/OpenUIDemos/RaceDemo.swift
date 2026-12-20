@@ -8,11 +8,11 @@ enum RaceDemo {
         $race = "Silverstone"
         $note = ""
         title = Heading($race + " race analysis")
-        races = Grid([Button("Silverstone", @Set($race, "Silverstone"), $race == "Silverstone"), Button("Spa", @Set($race, "Spa"), $race == "Spa")])
+        races = SegmentedPicker("Circuit", $race, [["Silverstone", "Silverstone"], ["Spa", "Spa"]])
         race = Query("race_analysis", {race: $race}, {winner: "—", margin: "—", fastest: "—", series: [], positions: [], strategy: "Loading strategy…"})
         metrics = Grid([Metric("Race winner", race.winner), Metric("Winning margin", race.margin), Metric("Fastest lap", race.fastest)])
-        laps = LineChart("Final-stint pace", "Lap", "Lap time (s)", race.series)
-        results = Card("Final classification", [Table(["Position", "Driver", "Team", "Gap"], race.positions)])
+        laps = LineChart("Final-stint pace", "Lap", "Lap time (s)", race.series, race.laps)
+        results = Card("Final classification", [Table(["Position", "Driver", "Team", "Gap"], race.positions, ["Position", "Gap"])])
         strategy = Disclosure("Tire strategy", [TextContent(race.strategy), savedNote])
         savedNote = race.note ? TextContent("Analyst note: " + race.note) : null
         save = Mutation("save_note", {race: $race, note: $note})
@@ -24,7 +24,7 @@ enum RaceDemo {
         editTitle: "Add pace gap chart",
         patch: """
         root = Stack([title, races, metrics, laps, gapChart, results, strategy, form, feedback, action])
-        gapChart = LineChart("Final-stint pace gap", "Lap", "Runner-up minus winner (s)", race.gapSeries)
+        gapChart = LineChart("Final-stint pace gap", "Lap", "Runner-up minus winner (s)", race.gapSeries, race.laps)
         """,
         undoPatch: """
         root = Stack([title, races, metrics, laps, results, strategy, form, feedback, action])
@@ -99,6 +99,7 @@ private actor RaceStore {
         }
 
         return .object([
+            "laps": .array(pace.winner.indices.map { .string(String(circuit.startLap + $0)) }),
             "winner": .string(rows[0][1]), "margin": .string(rows[1][3]), "fastest": .string(circuit.fastest),
             "positions": .rows(rows), "strategy": .string(circuit.strategy), "note": .string(notes[circuit] ?? ""),
             "series": .array([series(rows[0][1], pace.winner), series(rows[1][1], pace.runnerUp)]),

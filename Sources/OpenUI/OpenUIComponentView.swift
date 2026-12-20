@@ -17,7 +17,13 @@ struct OpenUIComponentView: View {
             let buttons = children.allSatisfy { if case .button = $0.component { true } else { false } }
             let metrics = children.allSatisfy { if case .metric = $0.component { true } else { false } }
             ViewThatFits(in: .horizontal) {
-                if buttons {
+                if children.count == 2, case .picker = children[0].component, case .button = children[1].component {
+                    HStack(spacing: 16) {
+                        childView(children[0])
+                        Spacer()
+                        childView(children[1])
+                    }
+                } else if buttons {
                     HStack(spacing: 8) { childViews(children) }
                 } else {
                     HStack(alignment: .top, spacing: 12) {
@@ -58,7 +64,29 @@ struct OpenUIComponentView: View {
             }
         case .text(let text):
             selectable(Text(text))
-        case .table(let columns, let rows):
+        case .labeledContent(let label, let value):
+            LabeledContent(label) {
+                selectable(Text(value).foregroundStyle(.secondary))
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .padding(4)
+        case .picker(let label, let binding, let options):
+            Picker(label, selection: Binding(
+                get: { session.bindingText(for: binding) },
+                set: { session.setValue(.string($0), for: binding) }
+            )) {
+                ForEach(options) { option in
+                    Text(option.label).tag(option.id)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: 320, alignment: .leading)
+            .disabled(!allowsActions || isDecorative)
+        case .table(let columns, let rows, let numeric):
+            #if os(macOS)
+            OpenUITable(columns: columns, rows: rows, numeric: numeric)
+            #else
             ScrollView(.horizontal) {
                 Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 8) {
                     GridRow {
@@ -71,6 +99,7 @@ struct OpenUIComponentView: View {
                 }
                 .padding(.bottom, 4)
             }
+            #endif
         case .barChart(let title, let points):
             GroupBox {
                 Chart(points.indices, id: \.self) { index in
@@ -250,42 +279,52 @@ private struct OpenUIForm: View {
     let onAction: (OpenUIAction) -> Void
     @State private var edits: [Int: String] = [:]
 
+    @FocusState private var focusedField: Int?
+
     var body: some View {
-        GroupBox {
-            VStack(alignment: .leading, spacing: 8) {
-                Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
+        GroupBox(title) {
+            VStack(alignment: .trailing, spacing: 12) {
+                Form {
                     ForEach(fields.indices, id: \.self) { index in
                         let field = fields[index]
-                        GridRow {
-                            Text(field.label).accessibilityHidden(true)
-                            TextField(text: Binding(
+                        LabeledContent(field.label) {
+                            TextField(field.label, text: Binding(
                                 get: { value(at: index) },
                                 set: { setValue($0, at: index) }
-                            )) {
-                                Text(field.label)
-                            }
+                            ), prompt: Text(""))
                             .labelsHidden()
                             .textFieldStyle(.roundedBorder)
+                            .frame(maxWidth: field.isAmount ? 132 : .infinity)
+                            .focused($focusedField, equals: index)
+                            .onSubmit {
+                                if index + 1 < fields.count {
+                                    focusedField = index + 1
+                                } else {
+                                    submitForm()
+                                }
+                            }
                         }
                     }
                 }
-                Button {
-                    Task {
-                        await session.perform(submit.action, fields: {
-                            fields.indices.map { index in
-                                OpenUIFieldValue(label: fields[index].label, value: value(at: index))
-                            }
-                        }, onAction: onAction)
-                    }
-                } label: {
-                    Text(submit.label)
-                }
-                .openUIControlStyle(prominent: true)
+                .formStyle(.columns)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Button(submit.label, action: submitForm)
+                    .openUIControlStyle(prominent: true)
             }
-        } label: {
-            Text(title)
+            .padding(8)
         }
         .disabled(!allowsActions)
+    }
+
+    private func submitForm() {
+        guard allowsActions else { return }
+        Task {
+            await session.perform(submit.action, fields: {
+                fields.indices.map { index in
+                    OpenUIFieldValue(label: fields[index].label, value: value(at: index))
+                }
+            }, onAction: onAction)
+        }
     }
 
     private func value(at index: Int) -> String {
@@ -320,6 +359,7 @@ private struct OpenUIStandaloneField: View {
             }
         ))
         .textFieldStyle(.roundedBorder)
+        .frame(maxWidth: field.isAmount ? 132 : .infinity)
     }
 }
 
