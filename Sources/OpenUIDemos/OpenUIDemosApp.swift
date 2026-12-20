@@ -17,6 +17,7 @@ struct OpenUIDemosApp: App {
 
 private struct DemoGallery: View {
     @State private var selection: Demo? = .sales
+    @State private var showsSource = false
 
     var body: some View {
         NavigationSplitView {
@@ -28,7 +29,7 @@ private struct DemoGallery: View {
             .navigationSplitViewColumnWidth(min: 160, ideal: 188)
         } detail: {
             let demo = selection ?? .sales
-            DemoPage(demo: demo)
+            DemoPage(demo: demo, showsSource: $showsSource)
                 .id(demo)
                 .navigationTitle(demo.rawValue)
         }
@@ -37,10 +38,10 @@ private struct DemoGallery: View {
 
 private struct DemoPage: View {
     let demo: Demo
+    @Binding var showsSource: Bool
 
     @State private var session: OpenUISession?
     @State private var isEdited = false
-    @State private var showsSource = false
     @State private var lastPatch: String?
     @State private var editError = false
     @State private var replayID: UUID?
@@ -59,6 +60,17 @@ private struct DemoPage: View {
                 .environment(\.openUITableMinHeight, tableHeight(in: geometry.size.height))
         }
         .modifier(TicketSearch(session: demo == .tickets ? session : nil))
+        .inspector(isPresented: $showsSource) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    if let lastPatch { codeSection("Last patch", source: lastPatch) }
+                    if let session { codeSection("OpenUI program", source: session.source) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+            }
+            .inspectorColumnWidth(min: 260, ideal: 360, max: 640)
+        }
     }
 
     private func tableHeight(in height: CGFloat) -> CGFloat {
@@ -77,10 +89,6 @@ private struct DemoPage: View {
                         DesignAtomsView(session: session)
                     } else {
                         OpenUIProgramView(session, onAction: handle)
-                    }
-                    if showsSource {
-                        if let lastPatch { codeSection("Last patch", source: lastPatch) }
-                        codeSection("Current OpenUI program", source: session.source)
                     }
                 }
             }
@@ -121,7 +129,7 @@ private struct DemoPage: View {
                 Button(isEdited ? "Undo" : "Edit layout",
                        systemImage: isEdited ? "arrow.uturn.backward" : "rectangle.badge.plus",
                        action: applyEdit)
-                    .labelStyle(.titleAndIcon)
+                    .labelStyle(.iconOnly)
                     .accessibilityLabel(isEdited ? "Undo layout edit" : demo.scenario.editTitle)
                     .help(isEdited ? "Undo layout edit" : demo.scenario.editTitle)
                     .disabled(session == nil || session?.isStreaming == true)
@@ -129,12 +137,13 @@ private struct DemoPage: View {
 
             ToolbarItemGroup(placement: .automatic) {
                 Button("Replay", systemImage: "play", action: startReplay)
-                    .labelStyle(.titleAndIcon)
+                    .labelStyle(.iconOnly)
                     .help("Replay stream")
                     .disabled(session == nil || session?.isStreaming == true)
 
                 Toggle("Show OpenUI source", systemImage: "chevron.left.forwardslash.chevron.right", isOn: $showsSource)
-                    .help("Show the OpenUI program and last patch below the demo")
+                    .labelStyle(.iconOnly)
+                    .help(showsSource ? "Hide OpenUI source" : "Show OpenUI source")
             }
         }
         .alert("The layout edit could not be applied", isPresented: $editError) {
@@ -159,14 +168,11 @@ private struct DemoPage: View {
     }
 
     private func codeSection(_ title: String, source: String) -> some View {
-        GroupBox(title) {
-            ScrollView(.horizontal) {
-                Text(verbatim: source)
-                    .font(.system(.caption, design: .monospaced))
-                    .textSelection(.enabled)
-                    .padding(.vertical, 4)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.headline)
+            Text(verbatim: source)
+                .font(.system(.callout, design: .monospaced))
+                .textSelection(.enabled)
         }
     }
 
