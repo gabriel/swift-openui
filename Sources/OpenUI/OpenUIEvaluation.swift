@@ -96,12 +96,12 @@ private struct Evaluator {
             return resolved(branch, by: &self)
         case .call("Query", _), .call("Mutation", _):
             return .null
-        case .call("Field", let args):
+        case .call(let control, let args) where control == "Field" || control == "SegmentedPicker":
             var values = args.map { resolved($0, by: &self) }
             if args.count > 1, case .reference(let name) = args[1], name.hasPrefix("$") {
                 values[1] = .binding(name, values[1])
             }
-            return .call("Field", values)
+            return .call(control, values)
         case .call("Action", _), .call("@Action", _), .call("@Set", _), .call("@Reset", _),
              .call("@Run", _), .call("@ToAssistant", _), .call("@OpenUrl", _):
             // Action arguments are evaluated as each action runs. A repeated

@@ -130,6 +130,45 @@ final class OpenUIResponseTests: XCTestCase {
         XCTAssertEqual(ticks, [7: "Jul", 8: "Aug"])
     }
 
+    func testPickerRequiresValidStateAndUniqueOptions() throws {
+        let root = try interface(in: """
+            ```openui-lang
+            root = Stack([valid, duplicate, missing, constant, summary])
+            $day = "sat"
+            valid = SegmentedPicker("Day", $day, [["Saturday", "sat"], ["Sunday", "sun"]])
+            duplicate = SegmentedPicker("Day", $day, [["Saturday", "sat"], ["Sunday", "sat"]])
+            missing = SegmentedPicker("Day", $day, [["Monday", "mon"], ["Sunday", "sun"]])
+            constant = SegmentedPicker("Day", "sat", [["Saturday", "sat"], ["Sunday", "sun"]])
+            summary = LabeledContent("Selected day", $day)
+            ```
+            """)
+        guard case .stack(let children) = root, children.count == 2,
+              case .picker("Day", let binding, let options) = children[0].component,
+              case .labeledContent("Selected day", "sat") = children[1].component else {
+            return XCTFail("Expected only the bound picker and summary")
+        }
+        XCTAssertEqual(binding, "$day")
+        XCTAssertEqual(options.map(\.id), ["sat", "sun"])
+    }
+
+    func testTableAndAmountFieldPreserveInputData() throws {
+        let root = try interface(in: """
+            ```openui-lang
+            root = Stack([Table(["Stop", "Cost"], [["Museum", "€5"], ["Invalid"]], ["Cost", "Unknown"]), Field("Cost", $cost, "amount")])
+            $cost = "5"
+            ```
+            """)
+        guard case .stack(let children) = root, children.count == 2,
+              case .table(_, let rows, let numeric) = children[0].component,
+              case .field(let field) = children[1].component else {
+            return XCTFail("Expected table and amount field")
+        }
+        XCTAssertEqual(rows, [["Museum", "€5"]])
+        XCTAssertEqual(numeric, ["Cost"])
+        XCTAssertEqual(field.binding, "$cost")
+        XCTAssertTrue(field.isAmount)
+    }
+
     private func interface(in response: String, streaming: Bool = false) throws -> OpenUIComponent {
         let rendererInput = OpenUIResponse.sections(in: response, isStreaming: streaming).compactMap { section -> OpenUIComponent? in
             guard case .interface(_, let program, _) = section else { return nil }

@@ -9,22 +9,22 @@ import ToastUI
 enum DesignAtomsDemo {
     static let scenario = DemoScenario(
         program: """
-        root = Stack([title, summary, preview, edit])
+        root = Stack([title, summary, preview])
         $frequency = "Weekly"
         $mentions = true
         title = Heading("Project notifications")
-        summary = Grid([Metric("Email digest", $frequency), Metric("Instant mentions", $mentions ? "On" : "Off")])
-        preview = Card($frequency + " digest", [Heading("Studio launch"), TextContent("3 tasks completed · 2 files shared"), mention])
+        summary = Card("Preferences", [LabeledContent("Email digest", $frequency), LabeledContent("Instant mentions", $mentions ? "On" : "Off")])
+        preview = Card($frequency + " digest", [Heading("Studio launch"), updates, mention])
+        updates = Table(["Activity", "Item"], [["Task completed", "Approve the launch copy"], ["Task completed", "Test the signup flow"], ["Task completed", "Schedule the announcement"], ["File shared", "Launch brief.pdf"], ["File shared", "Studio preview.mov"]])
         mention = $mentions ? TextContent("Maya mentioned you in Design review.") : null
-        edit = Button("Edit notifications", @OpenUrl("https://demo.example/notifications"))
         """,
         editTitle: "Show activity breakdown",
         patch: """
-        root = Stack([title, summary, preview, activity, edit])
+        root = Stack([title, summary, preview, activity])
         activity = BarChart("Project activity", [["Tasks completed", 3], ["Files shared", 2], ["Mentions", 1]])
         """,
         undoPatch: """
-        root = Stack([title, summary, preview, edit])
+        root = Stack([title, summary, preview])
         activity = null
         """,
         makeTools: { OpenUITools() }
@@ -51,11 +51,14 @@ struct DesignAtomsView: View {
     }
 
     var body: some View {
-        OpenUIProgramView(session) { action in
-            if case .openURL(let url) = action, url.host == "demo.example" {
-                sheet = Route(url.path)
-            }
+        VStack(alignment: .trailing, spacing: 12) {
+            OpenUIProgramView(session)
+            Button("Edit notifications…") { sheet = Route("/notifications") }
+                .openUIControlStyle()
+                .disabled(session.isStreaming)
         }
+        .frame(maxWidth: 600)
+        .frame(maxWidth: .infinity)
         .routeSheet(routes: routes, item: $sheet)
         #if os(macOS)
         .toastHost(toasts)

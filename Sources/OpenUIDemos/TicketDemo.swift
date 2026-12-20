@@ -4,13 +4,12 @@ import OpenUI
 enum TicketDemo {
     static let scenario = DemoScenario(
         program: """
-        root = Stack([title, filters, search, table, form, feedback])
+        root = Stack([title, filters, table, form, feedback])
         $filter = "All"
         $search = ""
         $title = ""
         title = Heading("Support tickets · " + $filter)
-        filters = Grid([Button("All tickets", @Set($filter, "All"), $filter == "All"), Button("Open tickets", @Set($filter, "Open"), $filter == "Open"), Button("Clear filters", @Reset($filter, $search))])
-        search = Field("Search by title", $search)
+        filters = Grid([SegmentedPicker("Status", $filter, [["All tickets", "All"], ["Open tickets", "Open"]]), Button("Clear filters", @Reset($filter, $search))])
         tickets = Query("list_tickets", {filter: $filter, search: $search}, {rows: []})
         rows = @Each(tickets.rows, "ticket", [ticket.title, ticket.status])
         table = Table(["Title", "Status"], rows)
@@ -20,11 +19,11 @@ enum TicketDemo {
         """,
         editTitle: "Add visible ticket count",
         patch: """
-        root = Stack([title, filters, search, count, table, form, feedback])
+        root = Stack([title, filters, count, table, form, feedback])
         count = Metric("Visible tickets", "" + @Count(tickets.rows), "Filter: " + $filter)
         """,
         undoPatch: """
-        root = Stack([title, filters, search, table, form, feedback])
+        root = Stack([title, filters, table, form, feedback])
         count = null
         """,
         makeTools: {
@@ -42,6 +41,11 @@ private actor TicketStore {
         (title: "Confirm mobile layout", status: "Open"),
         (title: "Review monthly totals", status: "Closed"),
         (title: "Refresh the help center guide", status: "Open"),
+        (title: "Check keyboard navigation", status: "Open"),
+        (title: "Restore archived reports", status: "Closed"),
+        (title: "Update invoice addresses", status: "Open"),
+        (title: "Test reminder emails", status: "Closed"),
+        (title: "Review export permissions", status: "Open"),
     ]
 
     func list(_ args: [String: OpenUIValue]) -> OpenUIValue {
