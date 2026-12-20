@@ -1,5 +1,5 @@
+import Foundation
 import OpenUI
-import SwiftUI
 
 enum Demo: String, CaseIterable, Identifiable {
     case sales = "Sales Dashboard"
@@ -17,16 +17,6 @@ enum Demo: String, CaseIterable, Identifiable {
         case .tickets: "checklist"
         case .trip: "map"
         case .atoms: "square.grid.2x2"
-        }
-    }
-
-    var tint: Color {
-        switch self {
-        case .sales: .indigo
-        case .race: .red
-        case .tickets: .teal
-        case .trip: .orange
-        case .atoms: .purple
         }
     }
 

@@ -7,4 +7,4 @@ script = ""
 [[actions]]
 name = "Run OpenUI Demos"
 icon = "run"
-command = "swift run OpenUIDemos"
+command = "./Scripts/run-demos.sh"
