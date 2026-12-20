@@ -2,26 +2,50 @@ import Foundation
 import OpenUI
 
 enum Demo: String, CaseIterable, Identifiable {
+    case layout = "Layout"
+    case controls = "Controls"
+    case tables = "Tables"
+    case charts = "Charts"
     case sales = "Sales Dashboard"
     case race = "F1 Dashboard"
     case tickets = "Ticket Tracker"
     case trip = "Trip Planner"
-    case atoms = "Design Atoms"
+    case atoms = "Notifications"
+
+    enum Category: String, CaseIterable {
+        case designSystem = "Design System"
+        case applications = "Applications"
+    }
+
+    var category: Category {
+        switch self {
+        case .layout, .controls, .tables, .charts: .designSystem
+        case .sales, .race, .tickets, .trip, .atoms: .applications
+        }
+    }
 
     var id: Self { self }
 
     var symbol: String {
         switch self {
+        case .layout: "square.grid.2x2"
+        case .controls: "slider.horizontal.3"
+        case .tables: "tablecells"
+        case .charts: "chart.xyaxis.line"
         case .sales: "chart.bar.xaxis"
         case .race: "flag.checkered"
         case .tickets: "checklist"
         case .trip: "map"
-        case .atoms: "square.grid.2x2"
+        case .atoms: "bell"
         }
     }
 
     var scenario: DemoScenario {
         switch self {
+        case .layout: DesignSystem.layout
+        case .controls: DesignSystem.controls
+        case .tables: DesignSystem.tables
+        case .charts: DesignSystem.charts
         case .sales: SalesDemo.scenario
         case .race: RaceDemo.scenario
         case .tickets: TicketDemo.scenario
