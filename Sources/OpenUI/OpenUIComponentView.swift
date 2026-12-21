@@ -51,17 +51,7 @@ struct OpenUIComponentView: View {
         case .heading(let title):
             selectable(Text(title).font(.headline).accessibilityAddTraits(.isHeader))
         case .metric(let label, let value, let detail):
-            GroupBox {
-                VStack(alignment: .leading, spacing: 4) {
-                    selectable(Text(value).font(.system(.title, design: .rounded, weight: .semibold)).monospacedDigit())
-                    if let detail {
-                        selectable(Text(detail).font(.caption).foregroundStyle(.secondary))
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } label: {
-                Text(label)
-            }
+            OpenUIMetric(label: label, value: value, detail: detail, isDecorative: isDecorative)
         case .text(let text):
             selectable(Text(text))
         case .labeledContent(let label, let value):
@@ -71,17 +61,10 @@ struct OpenUIComponentView: View {
             }
             .padding(4)
         case .picker(let label, let binding, let options):
-            Picker(label, selection: Binding(
+            OpenUISegmentedPicker(label: label, options: options, selection: Binding(
                 get: { session.bindingText(for: binding) },
                 set: { session.setValue(.string($0), for: binding) }
-            )) {
-                ForEach(options) { option in
-                    Text(option.label).tag(option.id)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(maxWidth: 320, alignment: .leading)
+            ))
             .disabled(!allowsActions || isDecorative)
         case .table(let columns, let rows, let numeric):
             #if os(macOS)

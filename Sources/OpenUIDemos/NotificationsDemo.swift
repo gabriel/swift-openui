@@ -6,7 +6,7 @@ import SwiftUIRoutes
 import ToastUI
 #endif
 
-enum DesignAtomsDemo {
+enum NotificationsDemo {
     static let scenario = DemoScenario(
         program: """
         root = Stack([title, summary, preview])
@@ -31,7 +31,7 @@ enum DesignAtomsDemo {
     )
 }
 
-struct DesignAtomsView: View {
+struct NotificationsView: View {
     let session: OpenUISession
     @State private var sheet: (any Routable)?
     #if os(macOS)

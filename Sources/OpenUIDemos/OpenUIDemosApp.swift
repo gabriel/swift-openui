@@ -16,7 +16,7 @@ struct OpenUIDemosApp: App {
 }
 
 private struct DemoGallery: View {
-    @State private var selection: Demo? = .layout
+    @State private var selection: Demo? = .language
     @State private var showsSource = false
 
     var body: some View {
@@ -34,7 +34,7 @@ private struct DemoGallery: View {
             .navigationTitle("OpenUI Demos")
             .navigationSplitViewColumnWidth(min: 160, ideal: 188)
         } detail: {
-            let demo = selection ?? .layout
+            let demo = selection ?? .language
             DemoPage(demo: demo, showsSource: $showsSource)
                 .id(demo)
                 .navigationTitle(demo.rawValue)
@@ -91,8 +91,8 @@ private struct DemoPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let session {
-                    if demo == .atoms {
-                        DesignAtomsView(session: session)
+                    if demo == .notifications {
+                        NotificationsView(session: session)
                     } else {
                         OpenUIProgramView(session, onAction: handle)
                     }

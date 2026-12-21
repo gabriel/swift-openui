@@ -4,6 +4,42 @@ import Testing
 
 @MainActor
 struct OpenUISessionTests {
+    @Test func sharedMetricReflectsEditsAcrossCompositionLevels() {
+        let session = OpenUISession("""
+            root = Stack([preview])
+            $isolated = false
+            $reviewed = false
+            preview = $isolated ? completed : summary
+            summary = Grid([completed, Metric("Remaining", $reviewed ? "0" : "1")])
+            completed = Metric("Completed", $reviewed ? "8" : "7")
+            """)
+
+        func preview() -> OpenUIComponent? {
+            guard case .stack(let children) = session.root.flatMap(OpenUIComponent.init) else { return nil }
+            return children.first?.component
+        }
+
+        session.setValue(.bool(true), for: "$reviewed")
+        session.setValue(.bool(true), for: "$isolated")
+        #expect(session.applyPatch(#"completed = Metric("Completed", $reviewed ? "8" : "7", "Of 8 tasks")"#))
+        guard case .metric("Completed", "8", "Of 8 tasks") = preview() else {
+            Issue.record("Expected the edited metric in isolation")
+            return
+        }
+        session.setValue(.bool(false), for: "$isolated")
+        guard case .grid(let items) = preview(),
+              case .metric("Completed", "8", "Of 8 tasks") = items.first?.component else {
+            Issue.record("Expected the same metric inside the summary")
+            return
+        }
+        #expect(session.applyPatch(#"completed = Metric("Completed", $reviewed ? "8" : "7")"#))
+        guard case .grid(let restored) = preview(),
+              case .metric("Completed", "8", nil) = restored.first?.component else {
+            Issue.record("Undo should preserve the completed count")
+            return
+        }
+    }
+
     @Test func stateBindingsAndActionsUseCurrentValuesInOrder() async throws {
         let session = OpenUISession("""
             $title = "Draft"
