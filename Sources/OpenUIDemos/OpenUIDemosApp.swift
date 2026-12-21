@@ -112,7 +112,7 @@ private struct DemoPage: View {
                             Text(item.wrappedValue.reply).textSelection(.enabled)
                         } else {
                             TextField("Follow-up draft", text: item.draft)
-                                .textFieldStyle(.roundedBorder)
+                                .openUIInputStyle()
                                 .onSubmit { submitFollowUp() }
                         }
                     }

@@ -3,8 +3,8 @@
 A dependency-free Swift library for rendering [OpenUI Lang](https://www.openui.com/docs/openui-lang)
 with SwiftUI and Swift Charts. The built-in library supports cards, responsive
 rows, metrics, tables, bar and line charts, donut charts, disclosures, buttons,
-and forms. Buttons use native Liquid Glass on macOS 26 and iOS 26 and native
-bordered styles on earlier supported versions.
+and forms. Buttons, segmented pickers and text inputs use system Liquid Glass
+on macOS 26 and iOS 26 or later. Older versions use native control styles.
 
 ## Add to an app
 

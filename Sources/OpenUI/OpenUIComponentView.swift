@@ -43,10 +43,17 @@ struct OpenUIComponentView: View {
                 }
             }
         case .card(let title, let children):
-            GroupBox {
-                stack(children)
-            } label: {
-                Text(title)
+            GroupBox(title) {
+                if children.allSatisfy({ if case .labeledContent = $0.component { true } else { false } }) {
+                    VStack(spacing: 0) {
+                        ForEach(children) { child in
+                            if child.id != children.first?.id { Divider() }
+                            childView(child).frame(minHeight: 42)
+                        }
+                    }
+                } else {
+                    stack(children)
+                }
             }
         case .heading(let title):
             selectable(Text(title).font(.headline).accessibilityAddTraits(.isHeader))
@@ -250,116 +257,6 @@ struct OpenUIComponentView: View {
         .openUIControlStyle(prominent: button.isSelected)
         .accessibilityAddTraits(button.isSelected ? .isSelected : [])
         .disabled(!allowsActions || isDecorative)
-    }
-}
-
-private struct OpenUIForm: View {
-    let title: String
-    let fields: [OpenUIComponent.Field]
-    let submit: OpenUIComponent.Button
-    let allowsActions: Bool
-    let session: OpenUISession
-    let onAction: (OpenUIAction) -> Void
-    @State private var edits: [Int: String] = [:]
-
-    @FocusState private var focusedField: Int?
-
-    var body: some View {
-        GroupBox(title) {
-            VStack(alignment: .trailing, spacing: 12) {
-                Form {
-                    ForEach(fields.indices, id: \.self) { index in
-                        let field = fields[index]
-                        LabeledContent(field.label) {
-                            TextField(field.label, text: Binding(
-                                get: { value(at: index) },
-                                set: { setValue($0, at: index) }
-                            ), prompt: Text(""))
-                            .labelsHidden()
-                            .textFieldStyle(.roundedBorder)
-                            .frame(maxWidth: field.isAmount ? 132 : .infinity)
-                            .focused($focusedField, equals: index)
-                            .onSubmit {
-                                if index + 1 < fields.count {
-                                    focusedField = index + 1
-                                } else {
-                                    submitForm()
-                                }
-                            }
-                        }
-                    }
-                }
-                .formStyle(.columns)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Button(submit.label, action: submitForm)
-                    .openUIControlStyle(prominent: true)
-            }
-            .padding(8)
-        }
-        .disabled(!allowsActions)
-    }
-
-    private func submitForm() {
-        guard allowsActions else { return }
-        Task {
-            await session.perform(submit.action, fields: {
-                fields.indices.map { index in
-                    OpenUIFieldValue(label: fields[index].label, value: value(at: index))
-                }
-            }, onAction: onAction)
-        }
-    }
-
-    private func value(at index: Int) -> String {
-        let field = fields[index]
-        if let name = field.binding { return session.bindingText(for: name) }
-        return edits[index] ?? field.initialValue
-    }
-
-    private func setValue(_ value: String, at index: Int) {
-        if let name = fields[index].binding {
-            session.setValue(.string(value), for: name)
-        } else {
-            edits[index] = value
-        }
-    }
-}
-
-private struct OpenUIStandaloneField: View {
-    let field: OpenUIComponent.Field
-    let session: OpenUISession
-    @State private var edit: String?
-
-    var body: some View {
-        TextField(field.label, text: Binding(
-            get: {
-                if let name = field.binding { return session.bindingText(for: name) }
-                return edit ?? field.initialValue
-            },
-            set: {
-                if let name = field.binding { session.setValue(.string($0), for: name) }
-                else { edit = $0 }
-            }
-        ))
-        .textFieldStyle(.roundedBorder)
-        .frame(maxWidth: field.isAmount ? 132 : .infinity)
-    }
-}
-
-package extension View {
-    @ViewBuilder
-    func openUIControlStyle(prominent: Bool = false) -> some View {
-        if #available(macOS 26.0, iOS 26.0, *) {
-            if prominent {
-                buttonStyle(.glassProminent)
-            } else {
-                buttonStyle(.glass)
-            }
-        } else if prominent {
-            buttonStyle(.borderedProminent)
-        } else {
-            buttonStyle(.bordered)
-        }
     }
 }
 

@@ -85,9 +85,14 @@ private struct NotificationForm: View {
             GroupedForm {
                 Section("Notification preferences") {
                     FormRow("Project") { Text("Studio launch") }
-                    FormPicker("Email digest", selection: $frequency) {
-                        Text("Daily").tag("Daily")
-                        Text("Weekly").tag("Weekly")
+                    FormRow("Email digest") {
+                        Picker("Email digest", selection: $frequency) {
+                            Text("Daily").tag("Daily")
+                            Text("Weekly").tag("Weekly")
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .openUIControlStyle()
                     }
                     FormToggle("Instant mentions", subtitle: "Notify me when someone tags me.", isOn: $mentions)
                 }
@@ -96,6 +101,7 @@ private struct NotificationForm: View {
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
+                    .openUIControlStyle()
                     .keyboardShortcut(.cancelAction)
                 Button("Save") {
                     session.setValue(.string(frequency), for: "$frequency")
@@ -103,6 +109,7 @@ private struct NotificationForm: View {
                     dismiss()
                     onSave()
                 }
+                .openUIControlStyle(prominent: true)
                 .keyboardShortcut(.defaultAction)
             }
             .padding()

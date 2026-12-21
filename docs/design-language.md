@@ -34,3 +34,17 @@ The [example program](../Sources/OpenUIDemos/DesignLanguage.swift) defines the m
 - Keep the session at the rendering boundary when a child only needs a binding. [OpenUIComponentView](../Sources/OpenUI/OpenUIComponentView.swift) connects a named variable to [OpenUISegmentedPicker](../Sources/OpenUI/OpenUISegmentedPicker.swift). The picker only needs its label, options and selection.
 - Let the parent arrange its children. Let each child own its internal spacing and typography. Prefer system text styles, semantic colors and standard controls. Check the composition with the source inspector open.
 - Give a repeated composition a name when it expresses a useful idea. Start with a local view or named OpenUI expression. Promote it to a shared component when another screen needs the same behavior.
+
+## Materials and controls
+
+Use the system sidebar, toolbar, search field and inspector. Let macOS handle the window chrome, selection, contrast and transparency. Keep charts, tables and read-only groups on standard content surfaces. See [Apple’s materials guidance](https://developer.apple.com/design/human-interface-guidelines/materials).
+
+On macOS 26 and iOS 26 or later, the gallery extends the glass treatment to inline controls as a project preference. Apple generally reserves Liquid Glass for the control and navigation layer. Use the system glass button styles for actions. Reserve the prominent style for the primary action. Keep a native [segmented picker](https://developer.apple.com/design/human-interface-guidelines/segmented-controls) for a short set of related choices. Apply the [SwiftUI glass effect](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views) to the picker and the padded text field. Earlier systems use native bordered buttons, segmented pickers and rounded text fields.
+
+## Forms and values
+
+Follow the grouped rows in [Swift Forms UI](https://github.com/gabriel/swift-forms-ui). The Notifications sheet uses its grouped form, rows and switch directly. The renderer uses SwiftUI rows so an inline form fits inside its parent’s scroll view and the library stays dependency-free.
+
+- Give each group a short title. Use a persistent leading [field label](https://developer.apple.com/design/human-interface-guidelines/text-fields) and align controls on the trailing edge. Keep amounts compact and give names more room.
+- Allow at least 42 points per row and let rows grow with their contents. Use inset dividers between adjacent rows. Apply the same spacing to groups of read-only values.
+- Put the primary action below the group. Return advances through fields and submits from the last one. Keep submission and validation in the parent so a reusable field only needs its label, value and editing behavior.
