@@ -67,7 +67,7 @@ struct OpenUIForm: View {
 
     private var inlineForm: some View {
         VStack(alignment: .trailing, spacing: 10) {
-            GroupBox(title) {
+            OpenUISection(title: title) {
                 VStack(spacing: 0) {
                     ForEach(fields.indices, id: \.self) { index in
                         if index > 0 { Divider() }
@@ -89,7 +89,6 @@ struct OpenUIForm: View {
                         }
                     }
                 }
-                .padding(.horizontal, 6)
             }
             Button(submit.label, action: submitForm)
                 .openUIControlStyle(prominent: true)

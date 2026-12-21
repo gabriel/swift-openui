@@ -52,3 +52,7 @@ Follow the grouped rows in [Swift Forms UI](https://github.com/gabriel/swift-for
 ## Content width
 
 Use [GalleryContainer](../Sources/OpenUIDemos/GalleryPresentation.swift) to center examples and follow-ups at up to 600 points, tables at 760 points and dashboards at 1040 points. Let the container shrink with the window or inspector. Size short tables to their rows and let longer lists scroll.
+
+## Typography and spacing
+
+Use the system semibold title 2 for the page heading. Use a headline for section titles, body text for rows and secondary text for supporting details. Keep metric labels and values together. Use [OpenUISection](../Sources/OpenUI/OpenUISection.swift) for titled groups, charts and inline forms. Allow 18 points between page sections, 8 points between section headings and groups, and 12 points between related items within a section.

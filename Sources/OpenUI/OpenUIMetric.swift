@@ -7,7 +7,7 @@ struct OpenUIMetric: View {
     let isDecorative: Bool
 
     var body: some View {
-        GroupBox(label) {
+        GroupBox {
             if isDecorative {
                 content
             } else {
@@ -18,13 +18,15 @@ struct OpenUIMetric: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.subheadline).foregroundStyle(.secondary)
             Text(value)
-                .font(.system(.title, design: .rounded, weight: .semibold))
+                .font(.title.weight(.semibold))
                 .monospacedDigit()
             if let detail {
                 Text(detail).font(.caption).foregroundStyle(.secondary)
             }
         }
+        .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
