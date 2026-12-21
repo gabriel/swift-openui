@@ -23,6 +23,8 @@ struct OpenUIComponentView: View {
                         Spacer()
                         childView(children[1])
                     }
+                } else if children.count == 2, case .labeledContent = children[0].component, case .button = children[1].component {
+                    HStack(spacing: 12) { childViews(children) }
                 } else if buttons {
                     HStack(spacing: 8) { childViews(children) }
                 } else {

@@ -72,7 +72,7 @@ struct GalleryForm: View {
     }
 
     var body: some View {
-        GallerySheet(submitLabel: request.submitLabel, height: editor == .note ? 300 : 250,
+        GallerySheet(submitLabel: request.submitLabel, height: editor == .note ? 280 : values.count > 1 ? 250 : 210,
                      canSubmit: canSubmit, busy: saving, submit: save) {
             GroupedForm {
                 Section {
@@ -114,9 +114,10 @@ struct GalleryForm: View {
         guard canSubmit, !saving else { return }
         saving = true
         Task {
-            defer { saving = false }
             error = await request.submit(values, mutation: editor.mutation)
+            saving = false
             if error == nil { dismiss() }
+            else { focus = values.indices.last }
         }
     }
 }

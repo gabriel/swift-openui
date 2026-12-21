@@ -13,6 +13,13 @@ struct OpenUITable: View {
         let values: [String]
     }
 
+    private var tableHeight: CGFloat {
+        if rows.isEmpty && search != nil { return 180 }
+        // Include the inset table header and scroller clearance even for short lists.
+        let visibleRows = min(rows.count, 10)
+        return CGFloat(visibleRows) * 25 + 50
+    }
+
     var body: some View {
         Table(rows.indices.map { Row(id: $0, values: rows[$0]) }, selection: $selection) {
             TableColumnForEach(columns.indices, id: \.self) { index in
@@ -27,7 +34,7 @@ struct OpenUITable: View {
             }
         }
         .tableStyle(.inset(alternatesRowBackgrounds: false))
-        .frame(height: rows.isEmpty && search != nil ? 180 : CGFloat(min(rows.count, 10)) * 24 + 38)
+        .frame(height: tableHeight)
         .overlay {
             if rows.isEmpty, let search {
                 if search.isEmpty {
