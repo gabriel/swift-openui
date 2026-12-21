@@ -57,8 +57,6 @@ struct NotificationsView: View {
                 .openUIControlStyle()
                 .disabled(session.isStreaming)
         }
-        .frame(maxWidth: 600)
-        .frame(maxWidth: .infinity)
         .routeSheet(routes: routes, item: $sheet)
         #if os(macOS)
         .toastHost(toasts)
@@ -81,7 +79,12 @@ private struct NotificationForm: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        GallerySheet(submitLabel: "Save", height: 300) {
+            session.setValue(.string(frequency), for: "$frequency")
+            session.setValue(.bool(mentions), for: "$mentions")
+            dismiss()
+            onSave()
+        } content: {
             GroupedForm {
                 Section("Notification preferences") {
                     FormRow("Project") { Text("Studio launch") }
@@ -97,25 +100,6 @@ private struct NotificationForm: View {
                     FormToggle("Instant mentions", subtitle: "Notify me when someone tags me.", isOn: $mentions)
                 }
             }
-            Divider()
-            HStack {
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
-                    .openUIControlStyle()
-                    .keyboardShortcut(.cancelAction)
-                Button("Save") {
-                    session.setValue(.string(frequency), for: "$frequency")
-                    session.setValue(.bool(mentions), for: "$mentions")
-                    dismiss()
-                    onSave()
-                }
-                .openUIControlStyle(prominent: true)
-                .keyboardShortcut(.defaultAction)
-            }
-            .padding()
         }
-        #if os(macOS)
-        .frame(width: 440, height: 300)
-        #endif
     }
 }

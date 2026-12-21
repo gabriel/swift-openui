@@ -6,7 +6,6 @@ struct OpenUITable: View {
     let rows: [[String]]
     let numeric: Set<String>
     @State private var selection: Set<Int> = []
-    @Environment(\.openUITableMinHeight) private var minimumHeight
     @Environment(\.openUITableSearch) private var search
 
     private struct Row: Identifiable {
@@ -28,7 +27,7 @@ struct OpenUITable: View {
             }
         }
         .tableStyle(.inset(alternatesRowBackgrounds: false))
-        .frame(height: max(minimumHeight, CGFloat(min(rows.count, 10)) * 28 + 38))
+        .frame(height: rows.isEmpty && search != nil ? 180 : CGFloat(min(rows.count, 10)) * 24 + 38)
         .overlay {
             if rows.isEmpty, let search {
                 if search.isEmpty {
@@ -44,6 +43,5 @@ struct OpenUITable: View {
 #endif
 
 package extension EnvironmentValues {
-    @Entry var openUITableMinHeight: CGFloat = 0
     @Entry var openUITableSearch: String? = nil
 }

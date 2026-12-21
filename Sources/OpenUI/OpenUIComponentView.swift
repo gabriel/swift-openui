@@ -145,7 +145,7 @@ struct OpenUIComponentView: View {
                         }
                     }
                 }
-                .chartXScale(domain: .automatic(includesZero: false))
+                .chartXScale(domain: .automatic(includesZero: false), range: .plotDimension(startPadding: 10, endPadding: 14))
                 .chartYScale(domain: .automatic(includesZero: false))
                 .chartXAxis {
                     if ticks.isEmpty {

@@ -137,6 +137,27 @@ struct OpenUISessionTests {
         #expect(session.queryStatuses.isEmpty)
     }
 
+    @Test func sheetRestoresRejectedDraftAndRunsResetOnSuccess() async {
+        let session = OpenUISession("""
+            root = Form("Ticket", [Field("Title", $title)], Button("Add", Action([@Run(create), @Reset($title)])))
+            $title = ""
+            create = Mutation("writer", {title: $title})
+            """, tools: .init(mutations: ["writer": { args in
+                if args["title"] == .string("invalid") { throw SaveError.invalid }
+                return .object(args)
+            }]))
+        session.setValue(.string("Original"), for: "$title")
+        guard case .form(let title, let fields, let button) = session.root.flatMap(OpenUIComponent.init) else {
+            Issue.record("Missing ticket form")
+            return
+        }
+        let request = OpenUIFormRequest(title: title, fields: fields, button: button, session: session, onAction: { _ in })
+        #expect(await request.submit(["invalid"], mutation: "create") == "Invalid title")
+        #expect(request.values == ["Original"])
+        #expect(await request.submit(["Fixed"], mutation: "create") == nil)
+        #expect(request.values == [""])
+    }
+
     @Test func mutationsRequireAnActionAndStopTheChainOnError() async throws {
         let writer = ControlledTool()
         let reader = ControlledTool()
