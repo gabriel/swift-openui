@@ -16,7 +16,7 @@ extension DesignSystem {
         summary = Grid([completed, remaining])
         screen = Stack([project, summary, review])
         project = Heading("Studio launch")
-        review = Card("Final review", [status, action])
+        review = Card("Final review", [Grid([status, action])])
         status = LabeledContent("Approve launch copy", $reviewed ? "Complete" : "Pending")
         action = Button($reviewed ? "Reopen review" : "Complete review", @Set($reviewed, $reviewed ? false : true))
         structure = Disclosure("How the views fit together", [TextContent("The screen contains a project heading, a summary and a review card. The summary contains two metrics. The card contains a status row and a button."), TextContent("Use the layout edit to add detail to the completed metric everywhere it appears. Open the source inspector to see the shared definition.")])

@@ -13,12 +13,10 @@ enum RaceDemo {
         metrics = Grid([Metric("Race winner", race.winner), Metric("Winning margin", race.margin), Metric("Fastest lap", race.fastest)])
         laps = LineChart("Final-stint pace", "Lap", "Lap time (s)", race.series, race.laps)
         results = Card("Final classification", [Table(["Position", "Driver", "Team", "Gap"], race.positions, ["Position", "Gap"])])
-        strategy = Disclosure("Tire strategy", [TextContent(race.strategy), savedNote])
-        savedNote = race.note ? TextContent("Analyst note: " + race.note) : null
+        strategy = Disclosure("Tire strategy", [TextContent(race.strategy)])
         save = Mutation("save_note", {race: $race, note: $note})
-        form = Form("Race notes", [Field("Strategy note", $note)], Button("Save note", Action([@Run(save), @Run(race), @Reset($note)])))
-        feedback = save.status == "error" ? TextContent(save.error) : savedNoteSummary
-        savedNoteSummary = race.note ? TextContent("Saved for " + $race + ": " + race.note) : null
+        form = Form("Edit Strategy Note", [Field("Strategy note", $note)], Button("Save note", Action([@Run(save), @Run(race), @Reset($note)])))
+        feedback = race.note ? TextContent("Saved for " + $race + ": " + race.note) : null
         action = Button("Compare the final stints", @ToAssistant("Compare the final stints and tire strategy at " + $race + ".", race.strategy))
         """,
         editTitle: "Add pace gap chart",

@@ -43,8 +43,16 @@ On macOS 26 and iOS 26 or later, the gallery extends the glass treatment to inli
 
 ## Forms and values
 
-Follow the grouped rows in [Swift Forms UI](https://github.com/gabriel/swift-forms-ui). The Notifications sheet uses its grouped form, rows and switch directly. The renderer uses SwiftUI rows so an inline form fits inside its parent’s scroll view and the library stays dependency-free.
+Follow the grouped rows in [Swift Forms UI](https://github.com/gabriel/swift-forms-ui). Use [GallerySheet](../Sources/OpenUIDemos/GalleryForm.swift) for application edits. Keep drafts local until submission. Escape discards the draft and a failed save keeps the sheet open for correction. Use inline fields when the control itself is the example and its preview needs to stay visible. The renderer uses SwiftUI rows so an inline form fits inside its parent’s scroll view and the library stays dependency-free.
 
 - Give each group a short title. Use a persistent leading [field label](https://developer.apple.com/design/human-interface-guidelines/text-fields) and align controls on the trailing edge. Keep amounts compact and give names more room.
 - Allow at least 42 points per row and let rows grow with their contents. Use inset dividers between adjacent rows. Apply the same spacing to groups of read-only values.
 - Put the primary action below the group. Return advances through fields and submits from the last one. Keep submission and validation in the parent so a reusable field only needs its label, value and editing behavior.
+
+## Content width
+
+Use [GalleryContainer](../Sources/OpenUIDemos/GalleryPresentation.swift) to center examples and follow-ups at up to 600 points, tables at 760 points and dashboards at 1040 points. Let the container shrink with the window or inspector. Size short tables to their rows and let longer lists scroll.
+
+## Typography and spacing
+
+Use the system semibold title 2 for the page heading. Use a headline for section titles, body text for rows and secondary text for supporting details. Keep metric labels and values together. Use [OpenUISection](../Sources/OpenUI/OpenUISection.swift) for titled groups, charts and inline forms. Allow 18 points between page sections, 8 points between section headings and groups, and 12 points between related items within a section.

@@ -2,6 +2,7 @@ import Charts
 import SwiftUI
 
 struct OpenUIComponentView: View {
+    var isNested = false
     let component: OpenUIComponent
     let allowsActions: Bool
     let isDecorative: Bool
@@ -23,6 +24,8 @@ struct OpenUIComponentView: View {
                         Spacer()
                         childView(children[1])
                     }
+                } else if children.count == 2, case .labeledContent = children[0].component, case .button = children[1].component {
+                    HStack(spacing: 12) { childViews(children) }
                 } else if buttons {
                     HStack(spacing: 8) { childViews(children) }
                 } else {
@@ -43,7 +46,7 @@ struct OpenUIComponentView: View {
                 }
             }
         case .card(let title, let children):
-            GroupBox(title) {
+            OpenUISection(title: title) {
                 if children.allSatisfy({ if case .labeledContent = $0.component { true } else { false } }) {
                     VStack(spacing: 0) {
                         ForEach(children) { child in
@@ -56,7 +59,7 @@ struct OpenUIComponentView: View {
                 }
             }
         case .heading(let title):
-            selectable(Text(title).font(.headline).accessibilityAddTraits(.isHeader))
+            selectable(Text(title).font(isNested ? .headline : .title2.weight(.semibold)).accessibilityAddTraits(.isHeader))
         case .metric(let label, let value, let detail):
             OpenUIMetric(label: label, value: value, detail: detail, isDecorative: isDecorative)
         case .text(let text):
@@ -66,7 +69,7 @@ struct OpenUIComponentView: View {
                 selectable(Text(value).foregroundStyle(.secondary))
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .padding(4)
+            .padding(.vertical, 4)
         case .picker(let label, let binding, let options):
             OpenUISegmentedPicker(label: label, options: options, selection: Binding(
                 get: { session.bindingText(for: binding) },
@@ -91,7 +94,7 @@ struct OpenUIComponentView: View {
             }
             #endif
         case .barChart(let title, let points):
-            GroupBox {
+            OpenUISection(title: title) {
                 Chart(points.indices, id: \.self) { index in
                     let point = points[index]
                     BarMark(
@@ -125,11 +128,9 @@ struct OpenUIComponentView: View {
                     }
                 }
                 .frame(height: max(100, chartMinHeight, CGFloat(points.count) * 23 + 28))
-            } label: {
-                Text(title)
             }
         case .lineChart(let title, let xLabel, let yLabel, let series, let ticks):
-            GroupBox {
+            OpenUISection(title: title) {
                 Chart {
                     ForEach(series.indices, id: \.self) { index in
                         let entry = series[index]
@@ -145,7 +146,7 @@ struct OpenUIComponentView: View {
                         }
                     }
                 }
-                .chartXScale(domain: .automatic(includesZero: false))
+                .chartXScale(domain: .automatic(includesZero: false), range: .plotDimension(startPadding: 10, endPadding: 14))
                 .chartYScale(domain: .automatic(includesZero: false))
                 .chartXAxis {
                     if ticks.isEmpty {
@@ -164,11 +165,9 @@ struct OpenUIComponentView: View {
                 .chartYAxisLabel(yLabel)
                 .padding(.horizontal, ticks.isEmpty ? 0 : 12)
                 .frame(height: 230)
-            } label: {
-                Text(title)
             }
         case .donutChart(let title, let points):
-            GroupBox {
+            OpenUISection(title: title) {
                 Chart(points.indices, id: \.self) { index in
                     let point = points[index]
                     SectorMark(
@@ -182,8 +181,6 @@ struct OpenUIComponentView: View {
                     .accessibilityValue(Text(point.value.formatted()))
                 }
                 .frame(height: 220)
-            } label: {
-                Text(title)
             }
         case .disclosure(let title, let children):
             DisclosureGroup {
@@ -203,7 +200,7 @@ struct OpenUIComponentView: View {
     }
 
     private func stack(_ children: [OpenUIComponent.Child]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: isNested ? 12 : 18) {
             childViews(children)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -214,7 +211,12 @@ struct OpenUIComponentView: View {
     }
 
     private func childView(_ child: OpenUIComponent.Child) -> some View {
-        OpenUIComponentView(component: child.component, allowsActions: allowsActions,
+        let nested: Bool
+        switch component {
+        case .stack: nested = isNested
+        default: nested = true
+        }
+        return OpenUIComponentView(isNested: nested, component: child.component, allowsActions: allowsActions,
                             isDecorative: isDecorative, session: session, onAction: onAction)
     }
 

@@ -1,6 +1,46 @@
 import SwiftUI
 
+/// A host can present a form in a sheet while keeping the program's submit action.
+@MainActor
+package struct OpenUIFormRequest: Identifiable {
+    package let id = UUID()
+    package let title: String
+    let fields: [OpenUIComponent.Field]
+    let button: OpenUIComponent.Button
+    let session: OpenUISession
+    let onAction: (OpenUIAction) -> Void
+
+    package var submitLabel: String { button.label }
+    package var values: [String] { fields.map { $0.binding.map(session.bindingText) ?? $0.initialValue } }
+    package func label(at index: Int) -> String { fields[index].label }
+    package func isAmount(at index: Int) -> Bool { fields[index].isAmount }
+
+    /// Preserve the original bindings if the mutation rejects the sheet draft.
+    package func submit(_ draft: [String], mutation: String) async -> String? {
+        let failure = "Couldn’t save changes. Try again."
+        guard draft.count == fields.count, !session.isStreaming else { return failure }
+        let bindings = fields.compactMap(\.binding)
+        let originals = bindings.map { session.value(for: $0) }
+        for (field, value) in zip(fields, draft) {
+            if let name = field.binding { session.setValue(.string(value), for: name) }
+        }
+        await session.perform(button.action, fields: {
+            zip(fields, draft).map { OpenUIFieldValue(label: $0.label, value: $1) }
+        }, onAction: onAction)
+        let result = session.value(for: mutation)
+        if case .object(let data) = result, data["status"] == .string("success") { return nil }
+        for (name, original) in zip(bindings, originals) { session.setValue(original, for: name) }
+        if case .object(let data) = result, case .string(let error) = data["error"] { return error }
+        return failure
+    }
+}
+
+package extension EnvironmentValues {
+    @Entry var openUIFormRequest: Binding<OpenUIFormRequest?>? = nil
+}
+
 struct OpenUIForm: View {
+    @Environment(\.openUIFormRequest) private var request
     let title: String
     let fields: [OpenUIComponent.Field]
     let submit: OpenUIComponent.Button
@@ -12,8 +52,22 @@ struct OpenUIForm: View {
     @FocusState private var focusedField: Int?
 
     var body: some View {
+        if let request {
+            Button(title + "…") {
+                request.wrappedValue = OpenUIFormRequest(
+                    title: title, fields: fields, button: submit, session: session, onAction: onAction
+                )
+            }
+            .openUIControlStyle()
+            .disabled(!allowsActions)
+        } else {
+            inlineForm
+        }
+    }
+
+    private var inlineForm: some View {
         VStack(alignment: .trailing, spacing: 10) {
-            GroupBox(title) {
+            OpenUISection(title: title) {
                 VStack(spacing: 0) {
                     ForEach(fields.indices, id: \.self) { index in
                         if index > 0 { Divider() }
@@ -35,7 +89,6 @@ struct OpenUIForm: View {
                         }
                     }
                 }
-                .padding(.horizontal, 6)
             }
             Button(submit.label, action: submitForm)
                 .openUIControlStyle(prominent: true)

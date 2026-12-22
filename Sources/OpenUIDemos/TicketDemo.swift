@@ -14,8 +14,8 @@ enum TicketDemo {
         rows = @Each(tickets.rows, "ticket", [ticket.title, ticket.status])
         table = Table(["Title", "Status"], rows)
         create = Mutation("create_ticket", {title: $title})
-        form = Form("New ticket", [Field("Title", $title)], Button("Add ticket", Action([@Run(create), @Run(tickets), @Reset($title)])))
-        feedback = create.status == "error" ? TextContent(create.error) : create.status == "success" ? TextContent("Added: " + create.data.title) : null
+        form = Form("New Ticket", [Field("Title", $title)], Button("Add ticket", Action([@Run(create), @Run(tickets), @Reset($title)])))
+        feedback = create.status == "success" ? TextContent("Added: " + create.data.title) : null
         """,
         editTitle: "Add visible ticket count",
         patch: """
