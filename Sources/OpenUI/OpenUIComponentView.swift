@@ -2,6 +2,7 @@ import Charts
 import SwiftUI
 
 struct OpenUIComponentView: View {
+    var isNested = false
     let component: OpenUIComponent
     let allowsActions: Bool
     let isDecorative: Bool
@@ -23,6 +24,8 @@ struct OpenUIComponentView: View {
                         Spacer()
                         childView(children[1])
                     }
+                } else if children.count == 2, case .labeledContent = children[0].component, case .button = children[1].component {
+                    HStack(spacing: 12) { childViews(children) }
                 } else if buttons {
                     HStack(spacing: 8) { childViews(children) }
                 } else {
@@ -43,25 +46,22 @@ struct OpenUIComponentView: View {
                 }
             }
         case .card(let title, let children):
-            GroupBox {
-                stack(children)
-            } label: {
-                Text(title)
+            OpenUISection(title: title) {
+                if children.allSatisfy({ if case .labeledContent = $0.component { true } else { false } }) {
+                    VStack(spacing: 0) {
+                        ForEach(children) { child in
+                            if child.id != children.first?.id { Divider() }
+                            childView(child).frame(minHeight: 42)
+                        }
+                    }
+                } else {
+                    stack(children)
+                }
             }
         case .heading(let title):
-            selectable(Text(title).font(.headline).accessibilityAddTraits(.isHeader))
+            selectable(Text(title).font(isNested ? .headline : .title2.weight(.semibold)).accessibilityAddTraits(.isHeader))
         case .metric(let label, let value, let detail):
-            GroupBox {
-                VStack(alignment: .leading, spacing: 4) {
-                    selectable(Text(value).font(.system(.title, design: .rounded, weight: .semibold)).monospacedDigit())
-                    if let detail {
-                        selectable(Text(detail).font(.caption).foregroundStyle(.secondary))
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } label: {
-                Text(label)
-            }
+            OpenUIMetric(label: label, value: value, detail: detail, isDecorative: isDecorative)
         case .text(let text):
             selectable(Text(text))
         case .labeledContent(let label, let value):
@@ -69,19 +69,12 @@ struct OpenUIComponentView: View {
                 selectable(Text(value).foregroundStyle(.secondary))
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .padding(4)
+            .padding(.vertical, 4)
         case .picker(let label, let binding, let options):
-            Picker(label, selection: Binding(
+            OpenUISegmentedPicker(label: label, options: options, selection: Binding(
                 get: { session.bindingText(for: binding) },
                 set: { session.setValue(.string($0), for: binding) }
-            )) {
-                ForEach(options) { option in
-                    Text(option.label).tag(option.id)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(maxWidth: 320, alignment: .leading)
+            ))
             .disabled(!allowsActions || isDecorative)
         case .table(let columns, let rows, let numeric):
             #if os(macOS)
@@ -101,7 +94,7 @@ struct OpenUIComponentView: View {
             }
             #endif
         case .barChart(let title, let points):
-            GroupBox {
+            OpenUISection(title: title) {
                 Chart(points.indices, id: \.self) { index in
                     let point = points[index]
                     BarMark(
@@ -135,11 +128,9 @@ struct OpenUIComponentView: View {
                     }
                 }
                 .frame(height: max(100, chartMinHeight, CGFloat(points.count) * 23 + 28))
-            } label: {
-                Text(title)
             }
         case .lineChart(let title, let xLabel, let yLabel, let series, let ticks):
-            GroupBox {
+            OpenUISection(title: title) {
                 Chart {
                     ForEach(series.indices, id: \.self) { index in
                         let entry = series[index]
@@ -155,7 +146,7 @@ struct OpenUIComponentView: View {
                         }
                     }
                 }
-                .chartXScale(domain: .automatic(includesZero: false))
+                .chartXScale(domain: .automatic(includesZero: false), range: .plotDimension(startPadding: 10, endPadding: 14))
                 .chartYScale(domain: .automatic(includesZero: false))
                 .chartXAxis {
                     if ticks.isEmpty {
@@ -174,11 +165,9 @@ struct OpenUIComponentView: View {
                 .chartYAxisLabel(yLabel)
                 .padding(.horizontal, ticks.isEmpty ? 0 : 12)
                 .frame(height: 230)
-            } label: {
-                Text(title)
             }
         case .donutChart(let title, let points):
-            GroupBox {
+            OpenUISection(title: title) {
                 Chart(points.indices, id: \.self) { index in
                     let point = points[index]
                     SectorMark(
@@ -192,8 +181,6 @@ struct OpenUIComponentView: View {
                     .accessibilityValue(Text(point.value.formatted()))
                 }
                 .frame(height: 220)
-            } label: {
-                Text(title)
             }
         case .disclosure(let title, let children):
             DisclosureGroup {
@@ -213,7 +200,7 @@ struct OpenUIComponentView: View {
     }
 
     private func stack(_ children: [OpenUIComponent.Child]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: isNested ? 12 : 18) {
             childViews(children)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -224,7 +211,12 @@ struct OpenUIComponentView: View {
     }
 
     private func childView(_ child: OpenUIComponent.Child) -> some View {
-        OpenUIComponentView(component: child.component, allowsActions: allowsActions,
+        let nested: Bool
+        switch component {
+        case .stack: nested = isNested
+        default: nested = true
+        }
+        return OpenUIComponentView(isNested: nested, component: child.component, allowsActions: allowsActions,
                             isDecorative: isDecorative, session: session, onAction: onAction)
     }
 
@@ -267,116 +259,6 @@ struct OpenUIComponentView: View {
         .openUIControlStyle(prominent: button.isSelected)
         .accessibilityAddTraits(button.isSelected ? .isSelected : [])
         .disabled(!allowsActions || isDecorative)
-    }
-}
-
-private struct OpenUIForm: View {
-    let title: String
-    let fields: [OpenUIComponent.Field]
-    let submit: OpenUIComponent.Button
-    let allowsActions: Bool
-    let session: OpenUISession
-    let onAction: (OpenUIAction) -> Void
-    @State private var edits: [Int: String] = [:]
-
-    @FocusState private var focusedField: Int?
-
-    var body: some View {
-        GroupBox(title) {
-            VStack(alignment: .trailing, spacing: 12) {
-                Form {
-                    ForEach(fields.indices, id: \.self) { index in
-                        let field = fields[index]
-                        LabeledContent(field.label) {
-                            TextField(field.label, text: Binding(
-                                get: { value(at: index) },
-                                set: { setValue($0, at: index) }
-                            ), prompt: Text(""))
-                            .labelsHidden()
-                            .textFieldStyle(.roundedBorder)
-                            .frame(maxWidth: field.isAmount ? 132 : .infinity)
-                            .focused($focusedField, equals: index)
-                            .onSubmit {
-                                if index + 1 < fields.count {
-                                    focusedField = index + 1
-                                } else {
-                                    submitForm()
-                                }
-                            }
-                        }
-                    }
-                }
-                .formStyle(.columns)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Button(submit.label, action: submitForm)
-                    .openUIControlStyle(prominent: true)
-            }
-            .padding(8)
-        }
-        .disabled(!allowsActions)
-    }
-
-    private func submitForm() {
-        guard allowsActions else { return }
-        Task {
-            await session.perform(submit.action, fields: {
-                fields.indices.map { index in
-                    OpenUIFieldValue(label: fields[index].label, value: value(at: index))
-                }
-            }, onAction: onAction)
-        }
-    }
-
-    private func value(at index: Int) -> String {
-        let field = fields[index]
-        if let name = field.binding { return session.bindingText(for: name) }
-        return edits[index] ?? field.initialValue
-    }
-
-    private func setValue(_ value: String, at index: Int) {
-        if let name = fields[index].binding {
-            session.setValue(.string(value), for: name)
-        } else {
-            edits[index] = value
-        }
-    }
-}
-
-private struct OpenUIStandaloneField: View {
-    let field: OpenUIComponent.Field
-    let session: OpenUISession
-    @State private var edit: String?
-
-    var body: some View {
-        TextField(field.label, text: Binding(
-            get: {
-                if let name = field.binding { return session.bindingText(for: name) }
-                return edit ?? field.initialValue
-            },
-            set: {
-                if let name = field.binding { session.setValue(.string($0), for: name) }
-                else { edit = $0 }
-            }
-        ))
-        .textFieldStyle(.roundedBorder)
-        .frame(maxWidth: field.isAmount ? 132 : .infinity)
-    }
-}
-
-package extension View {
-    @ViewBuilder
-    func openUIControlStyle(prominent: Bool = false) -> some View {
-        if #available(macOS 26.0, iOS 26.0, *) {
-            if prominent {
-                buttonStyle(.glassProminent)
-            } else {
-                buttonStyle(.glass)
-            }
-        } else if prominent {
-            buttonStyle(.borderedProminent)
-        } else {
-            buttonStyle(.bordered)
-        }
     }
 }
 

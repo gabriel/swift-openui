@@ -16,8 +16,8 @@ enum SalesDemo {
         breakdown = Grid([DonutChart("Revenue by channel", report.channels), BarChart("Orders by segment", report.segments)])
         orders = Card("Best sellers", [Table(["Product", "Units", "Revenue"], products, ["Units", "Revenue"])])
         save = Mutation("save_target", {period: $period, target: $draft})
-        form = Form("Set a revenue target", [Field("Target ($)", $draft, "amount")], Button("Save target", Action([@Run(save), @Run(report), @Reset($draft)])))
-        feedback = save.status == "error" ? TextContent(save.error) : save.status == "success" && save.data.period == $period ? TextContent("Target saved for " + $period + ".") : null
+        form = Form("Edit Revenue Target", [Field("Target ($)", $draft, "amount")], Button("Save target", Action([@Run(save), @Run(report), @Reset($draft)])))
+        feedback = save.status == "success" && save.data.period == $period ? TextContent("Target saved for " + $period + ".") : null
         action = Button("Explain the revenue change", @ToAssistant("What contributed most to the change in " + $period + " revenue?", insight))
         insight = $period == "H1" ? "May saw the largest year-over-year gain in H1, up $7,520 from $41,200 to $48,720." : "December saw the largest year-over-year gain in H2, up $8,610 from $68,400 to $77,010."
         """,
@@ -101,7 +101,7 @@ private actor SalesStore {
         return .object([
             "period": .string(period.rawValue), "revenue": .string(Self.currency(revenue)),
             "orders": .string(period.orders.formatted()), "average": .string(Self.currency(revenue / period.orders)),
-            "target": .string(Self.currency(target)), "gap": .string(gapText),
+            "targetAmount": .string(String(target)), "target": .string(Self.currency(target)), "gap": .string(gapText),
             "series": .array([series("2026", period.actual), series("2025", period.previous)]),
             "channels": Self.points([("Direct", direct), ("Marketplace", marketplace), ("Retail", revenue - direct - marketplace)]),
             "segments": Self.points([("Consumer", consumer), ("Small business", smallBusiness), ("Enterprise", period.orders - consumer - smallBusiness)]),

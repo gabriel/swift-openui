@@ -6,12 +6,18 @@ struct OpenUITable: View {
     let rows: [[String]]
     let numeric: Set<String>
     @State private var selection: Set<Int> = []
-    @Environment(\.openUITableMinHeight) private var minimumHeight
     @Environment(\.openUITableSearch) private var search
 
     private struct Row: Identifiable {
         let id: Int
         let values: [String]
+    }
+
+    private var tableHeight: CGFloat {
+        if rows.isEmpty && search != nil { return 180 }
+        // Include the inset table header and scroller clearance even for short lists.
+        let visibleRows = min(rows.count, 10)
+        return CGFloat(visibleRows) * 25 + 50
     }
 
     var body: some View {
@@ -28,7 +34,7 @@ struct OpenUITable: View {
             }
         }
         .tableStyle(.inset(alternatesRowBackgrounds: false))
-        .frame(height: max(minimumHeight, CGFloat(min(rows.count, 10)) * 28 + 38))
+        .frame(height: tableHeight)
         .overlay {
             if rows.isEmpty, let search {
                 if search.isEmpty {
@@ -44,6 +50,5 @@ struct OpenUITable: View {
 #endif
 
 package extension EnvironmentValues {
-    @Entry var openUITableMinHeight: CGFloat = 0
     @Entry var openUITableSearch: String? = nil
 }

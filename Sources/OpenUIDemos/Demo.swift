@@ -2,6 +2,7 @@ import Foundation
 import OpenUI
 
 enum Demo: String, CaseIterable, Identifiable {
+    case language = "Design Language"
     case layout = "Layout"
     case controls = "Controls"
     case tables = "Tables"
@@ -10,7 +11,7 @@ enum Demo: String, CaseIterable, Identifiable {
     case race = "F1 Dashboard"
     case tickets = "Ticket Tracker"
     case trip = "Trip Planner"
-    case atoms = "Notifications"
+    case notifications = "Notifications"
 
     enum Category: String, CaseIterable {
         case designSystem = "Design System"
@@ -19,8 +20,8 @@ enum Demo: String, CaseIterable, Identifiable {
 
     var category: Category {
         switch self {
-        case .layout, .controls, .tables, .charts: .designSystem
-        case .sales, .race, .tickets, .trip, .atoms: .applications
+        case .language, .layout, .controls, .tables, .charts: .designSystem
+        case .sales, .race, .tickets, .trip, .notifications: .applications
         }
     }
 
@@ -28,6 +29,7 @@ enum Demo: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
+        case .language: "square.3.layers.3d"
         case .layout: "square.grid.2x2"
         case .controls: "slider.horizontal.3"
         case .tables: "tablecells"
@@ -36,12 +38,13 @@ enum Demo: String, CaseIterable, Identifiable {
         case .race: "flag.checkered"
         case .tickets: "checklist"
         case .trip: "map"
-        case .atoms: "bell"
+        case .notifications: "bell"
         }
     }
 
     var scenario: DemoScenario {
         switch self {
+        case .language: DesignSystem.language
         case .layout: DesignSystem.layout
         case .controls: DesignSystem.controls
         case .tables: DesignSystem.tables
@@ -50,7 +53,7 @@ enum Demo: String, CaseIterable, Identifiable {
         case .race: RaceDemo.scenario
         case .tickets: TicketDemo.scenario
         case .trip: TripDemo.scenario
-        case .atoms: DesignAtomsDemo.scenario
+        case .notifications: NotificationsDemo.scenario
         }
     }
 }

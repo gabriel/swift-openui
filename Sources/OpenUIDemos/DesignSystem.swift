@@ -19,7 +19,7 @@ enum DesignSystem {
 
     static let controls = DemoScenario(
         program: """
-        root = Stack([title, picker, form, preview, reset])
+        root = Stack([title, Grid([picker, reset]), form, preview])
         $format = "PDF"
         $name = "Weekly report"
         $saved = "Weekly report.pdf"
@@ -32,11 +32,11 @@ enum DesignSystem {
         """,
         editTitle: "Add a format summary",
         patch: """
-        root = Stack([title, picker, form, preview, summary, reset])
+        root = Stack([title, Grid([picker, reset]), form, preview, summary])
         summary = LabeledContent("Selected format", $format)
         """,
         undoPatch: """
-        root = Stack([title, picker, form, preview, reset])
+        root = Stack([title, Grid([picker, reset]), form, preview])
         summary = null
         """,
         makeTools: { OpenUITools() }
