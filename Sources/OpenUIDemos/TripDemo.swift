@@ -14,8 +14,8 @@ enum TripDemo {
         rows = @Each(itinerary.stops, "stop", [stop.name, stop.price])
         plan = Card($day + " itinerary", [Table(["Stop", "Estimated cost"], rows, ["Estimated cost"])])
         add = Mutation("add_stop", {day: $day, name: $stop, cost: $cost})
-        form = Form("Add a stop", [Field("Place or activity", $stop), Field("Cost (€)", $cost, "amount")], Button("Add to itinerary", Action([@Run(add), @Run(itinerary), @Reset($stop, $cost)])))
-        feedback = add.status == "error" ? TextContent(add.error) : add.status == "success" && add.data.day == $day ? TextContent("Added " + add.data.name + " to " + $day + ".") : null
+        form = Form("Add Stop", [Field("Place or activity", $stop), Field("Cost (€)", $cost, "amount")], Button("Add to itinerary", Action([@Run(add), @Run(itinerary), @Reset($stop, $cost)])))
+        feedback = add.status == "success" && add.data.day == $day ? TextContent("Added " + add.data.name + " to " + $day + ".") : null
         action = Button("Ask for a rainy-day option", @ToAssistant("What is an indoor alternative for " + $day + " in Lisbon?", alternative))
         alternative = $day == "Saturday" ? "For Saturday, swap the Alfama walk for the nearby Fado Museum." : "For Sunday, visit the National Coach Museum in Belém before coffee."
         """,

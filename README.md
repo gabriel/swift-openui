@@ -3,8 +3,8 @@
 A dependency-free Swift library for rendering [OpenUI Lang](https://www.openui.com/docs/openui-lang)
 with SwiftUI and Swift Charts. The built-in library supports cards, responsive
 rows, metrics, tables, bar and line charts, donut charts, disclosures, buttons,
-and forms. Buttons use native Liquid Glass on macOS 26 and iOS 26 and native
-bordered styles on earlier supported versions.
+and forms. Buttons, segmented pickers and text inputs use system Liquid Glass
+on macOS 26 and iOS 26 or later. Older versions use native control styles.
 
 ## Add to an app
 
@@ -117,9 +117,20 @@ component signatures and actions this package exposes.
 ## Native demo gallery
 
 Run `./Scripts/run-demos.sh` on macOS. The sidebar opens to **Design System**.
-Explore stacks and grids in **Layout**, try a picker and a form in **Controls**,
-resize columns in **Tables**, or compare series in **Charts**. Open the source
-inspector to see the OpenUI program behind each example.
+Start with [Design Language](docs/design-language.md) to see one view in isolation,
+in a reusable pattern and on a complete screen. Open the source inspector to
+see the OpenUI program behind each example.
+
+In **Layout**, resize the window to see how the grid arranges metrics and cards.
+
+![Layout shows two metrics above side-by-side Design and Engineering cards, with the layout explanation expanded.](docs/images/layout.png)
+
+In **Controls**, switch the format to CSV. The draft file name updates
+immediately. Select **Apply** to update the saved name.
+
+![Controls shows a segmented picker, a file name field and an Apply button. The draft is Weekly report.csv and the applied file is Weekly report.pdf.](docs/images/controls.png)
+
+You can also resize columns in **Tables** or compare series in **Charts**.
 
 **Applications** contains five examples that combine these components. The
 four dashboard and planning demos use reactive queries and mutations.
@@ -156,10 +167,6 @@ inspector stays open as you switch demos.
 demo data, including changes saved during the current visit. The tools use
 in-memory fixtures and run offline. Selecting another demo resets that visit's
 state.
-
-![Sales Dashboard in OpenUI Demos for macOS, showing revenue KPIs, revenue trends, channel mix, and best sellers](docs/images/sales-dashboard.png)
-
-![F1 Dashboard in OpenUI Demos for macOS, showing race metrics, final-stint lap times, classifications, and tire strategy](docs/images/f1-dashboard.png)
 
 The gallery takes inspiration from the [OpenUI Sales Dashboard](https://www.openui.com/demo/sales-dashboard)
 [F1 Dashboard](https://www.openui.com/demo/f1-dashboard), and

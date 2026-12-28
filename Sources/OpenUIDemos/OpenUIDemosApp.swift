@@ -16,7 +16,7 @@ struct OpenUIDemosApp: App {
 }
 
 private struct DemoGallery: View {
-    @State private var selection: Demo? = .layout
+    @State private var selection: Demo? = .language
     @State private var showsSource = false
 
     var body: some View {
@@ -34,7 +34,7 @@ private struct DemoGallery: View {
             .navigationTitle("OpenUI Demos")
             .navigationSplitViewColumnWidth(min: 160, ideal: 188)
         } detail: {
-            let demo = selection ?? .layout
+            let demo = selection ?? .language
             DemoPage(demo: demo, showsSource: $showsSource)
                 .id(demo)
                 .navigationTitle(demo.rawValue)
@@ -53,81 +53,48 @@ private struct DemoPage: View {
     @State private var replayID: UUID?
     @State private var followUp: FollowUp?
 
-    private struct FollowUp {
-        var draft: String
-        let reply: String
-        var submitted = false
-    }
+    @State private var request: OpenUIFormRequest?
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        GeometryReader { geometry in
-            page
-                .environment(\.openUITableMinHeight, tableHeight(in: geometry.size.height))
-        }
-        .modifier(TicketSearch(session: demo == .tickets ? session : nil))
-        .inspector(isPresented: $showsSource) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    if let lastPatch { codeSection("Last patch", source: lastPatch) }
-                    if let session { codeSection("OpenUI program", source: session.source) }
+        page
+            .sheet(item: $request) { request in
+                if let editor = demo.editor, let session {
+                    GalleryForm(editor: editor, request: request, session: session)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
             }
-            .inspectorColumnWidth(min: 260, ideal: 360, max: 640)
-        }
-    }
-
-    private func tableHeight(in height: CGFloat) -> CGFloat {
-        switch demo {
-        case .tickets: max(200, min(height - 280, 380))
-        case .trip: max(140, min(height - 380, 260))
-        default: 0
-        }
+            .modifier(TicketSearch(session: demo == .tickets ? session : nil))
+            .inspector(isPresented: $showsSource) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        if let lastPatch { codeSection("Last patch", source: lastPatch) }
+                        if let session { codeSection("OpenUI program", source: session.source) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
+                }
+                .inspectorColumnWidth(min: 260, ideal: 360, max: 640)
+            }
     }
 
     private var page: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            GalleryContainer(width: demo.contentWidth) {
                 if let session {
-                    if demo == .atoms {
-                        DesignAtomsView(session: session)
+                    if demo == .notifications {
+                        NotificationsView(session: session)
                     } else {
                         OpenUIProgramView(session, onAction: handle)
+                            .environment(\.openUIFormRequest, demo.editor == nil ? nil : $request)
                     }
                 }
             }
-            .padding(24)
-            .frame(maxWidth: 1040)
-            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.vertical, 24)
         }
         .safeAreaInset(edge: .bottom) {
-            if let item = Binding($followUp) {
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Offline demo").font(.caption).foregroundStyle(.secondary)
-                        if item.wrappedValue.submitted {
-                            Text(item.wrappedValue.draft).fontWeight(.medium).lineLimit(2)
-                            Text(item.wrappedValue.reply).textSelection(.enabled)
-                        } else {
-                            TextField("Follow-up draft", text: item.draft)
-                                .textFieldStyle(.roundedBorder)
-                                .onSubmit { submitFollowUp() }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if !item.wrappedValue.submitted {
-                        Button("Submit") { submitFollowUp() }
-                            .openUIControlStyle(prominent: true)
-                            .disabled(trimmedDraft.isEmpty)
-                    }
-                    Button("Dismiss") { followUp = nil }
-                        .openUIControlStyle()
-                        .keyboardShortcut(.cancelAction)
-                }
-                .padding(14)
-                .background(.bar)
+            if let followUp {
+                FollowUpComposer(item: followUp) { self.followUp = nil }
+                    .id(followUp.id)
             }
         }
         .toolbar {
@@ -203,19 +170,10 @@ private struct DemoPage: View {
         isEdited.toggle()
     }
 
-    private var trimmedDraft: String {
-        followUp?.draft.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    }
-
-    private func submitFollowUp() {
-        guard !trimmedDraft.isEmpty else { return }
-        followUp?.submitted = true
-    }
-
     private func handle(_ action: OpenUIAction) {
         switch action {
         case .followUp(let message, _, let context):
-            followUp = FollowUp(draft: message, reply: context?.text ?? "No sample reply available.")
+            followUp = FollowUp(message: message, reply: context?.text ?? "No sample reply available.")
         case .openURL(let url): openURL(url)
         }
     }

@@ -4,6 +4,42 @@ import Testing
 
 @MainActor
 struct OpenUISessionTests {
+    @Test func sharedMetricReflectsEditsAcrossCompositionLevels() {
+        let session = OpenUISession("""
+            root = Stack([preview])
+            $isolated = false
+            $reviewed = false
+            preview = $isolated ? completed : summary
+            summary = Grid([completed, Metric("Remaining", $reviewed ? "0" : "1")])
+            completed = Metric("Completed", $reviewed ? "8" : "7")
+            """)
+
+        func preview() -> OpenUIComponent? {
+            guard case .stack(let children) = session.root.flatMap(OpenUIComponent.init) else { return nil }
+            return children.first?.component
+        }
+
+        session.setValue(.bool(true), for: "$reviewed")
+        session.setValue(.bool(true), for: "$isolated")
+        #expect(session.applyPatch(#"completed = Metric("Completed", $reviewed ? "8" : "7", "Of 8 tasks")"#))
+        guard case .metric("Completed", "8", "Of 8 tasks") = preview() else {
+            Issue.record("Expected the edited metric in isolation")
+            return
+        }
+        session.setValue(.bool(false), for: "$isolated")
+        guard case .grid(let items) = preview(),
+              case .metric("Completed", "8", "Of 8 tasks") = items.first?.component else {
+            Issue.record("Expected the same metric inside the summary")
+            return
+        }
+        #expect(session.applyPatch(#"completed = Metric("Completed", $reviewed ? "8" : "7")"#))
+        guard case .grid(let restored) = preview(),
+              case .metric("Completed", "8", nil) = restored.first?.component else {
+            Issue.record("Undo should preserve the completed count")
+            return
+        }
+    }
+
     @Test func stateBindingsAndActionsUseCurrentValuesInOrder() async throws {
         let session = OpenUISession("""
             $title = "Draft"
@@ -99,6 +135,27 @@ struct OpenUISessionTests {
         session.replaceProgram(#"root = Heading("Replacement")"#)
         await tool.finish(1, with: .string("second"))
         #expect(session.queryStatuses.isEmpty)
+    }
+
+    @Test func sheetRestoresRejectedDraftAndRunsResetOnSuccess() async {
+        let session = OpenUISession("""
+            root = Form("Ticket", [Field("Title", $title)], Button("Add", Action([@Run(create), @Reset($title)])))
+            $title = ""
+            create = Mutation("writer", {title: $title})
+            """, tools: .init(mutations: ["writer": { args in
+                if args["title"] == .string("invalid") { throw SaveError.invalid }
+                return .object(args)
+            }]))
+        session.setValue(.string("Original"), for: "$title")
+        guard case .form(let title, let fields, let button) = session.root.flatMap(OpenUIComponent.init) else {
+            Issue.record("Missing ticket form")
+            return
+        }
+        let request = OpenUIFormRequest(title: title, fields: fields, button: button, session: session, onAction: { _ in })
+        #expect(await request.submit(["invalid"], mutation: "create") == "Invalid title")
+        #expect(request.values == ["Original"])
+        #expect(await request.submit(["Fixed"], mutation: "create") == nil)
+        #expect(request.values == [""])
     }
 
     @Test func mutationsRequireAnActionAndStopTheChainOnError() async throws {
